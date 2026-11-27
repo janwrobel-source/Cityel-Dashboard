@@ -21,7 +21,7 @@
 "M3","PCF8575_MOD_A","Connector_PinSocket_2.54mm:PinSocket_1x12_P2.54mm_Vertical","1",""
 "M4","PCF8575_MOD_B","Connector_PinSocket_2.54mm:PinSocket_1x12_P2.54mm_Vertical","1",""
 "M5","MAX98357A_MOD","Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical","1",""
-"M6","ISO_RS485_MOD","Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical","1",""
+"M6","TTL_RS485_V1_MOD","Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical","1",""
 "M7","ADuM1201_CJMCU_MOD","Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical","1",""
 "M8","FRAM_MB85RC256V_MOD","Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical","1",""
 "Q1","IRLZ44N","Package_TO_SOT_THT:TO-220-3_Vertical","1",""

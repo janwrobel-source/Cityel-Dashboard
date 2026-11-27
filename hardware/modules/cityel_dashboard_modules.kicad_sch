@@ -7957,91 +7957,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 335.28 95.25 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b649178c-d6aa-4329-92fc-1d31594d53df")
-		(property "Reference" "M6"
-			(at 335.28 90.17 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "ISO_RS485_MOD"
-			(at 335.28 102.87 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
-			(at 335.28 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 335.28 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 335.28 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "bd350b32-c31b-4384-bc90-5eaab8121494")
-		)
-		(pin "2"
-			(uuid "082d1afd-a5e0-49ff-9501-5caaba56d419")
-		)
-		(pin "3"
-			(uuid "cf80b33c-df14-4d54-844c-39c53b49a565")
-		)
-		(pin "4"
-			(uuid "882ed90f-9af2-42d8-a25c-bb6de402337d")
-		)
-		(instances
-			(project "cityel_dashboard_modules"
-				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
-					(reference "M6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:Screw_Terminal_01x08")
 		(at 30.48 165.1 0)
 		(unit 1)
@@ -12107,46 +12022,6 @@
 		)
 		(uuid "0bbc8827-38f6-4dbc-825a-cfc919bc2f0d")
 	)
-	(label "+3V3"
-		(at 330.2 92.71 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "3bf7f576-73bb-492a-9d27-170edd600a50")
-	)
-	(label "GND"
-		(at 330.2 95.25 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "49d08abb-568d-4397-98b7-ba7e30b72467")
-	)
-	(label "JKBMS_TX"
-		(at 330.2 97.79 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "6cc22e54-652d-4410-bc3b-753b5ed8bf41")
-	)
-	(label "JKBMS_RX"
-		(at 330.2 100.33 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "daaca47b-fc88-4cbe-8fec-5b91fb042963")
-	)
 	(label "LED_GATE"
 		(at 260.35 214.63 180)
 		(effects
@@ -13639,6 +13514,131 @@
 	(no_connect
 		(at 299.72 55.879999999999995)
 		(uuid "31a99b42-6000-4733-ab04-b41e8d94e5aa")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 335.28 95.25 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8a741842-9f43-4547-a990-9662fa3152b0")
+		(property "Reference" "M6"
+			(at 335.28 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TTL_RS485_V1_MOD"
+			(at 335.28 87.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical"
+			(at 335.28 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 335.28 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 335.28 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "75b34895-141c-4532-95dc-7d6143b67dec")
+		)
+		(pin "2"
+			(uuid "17553fd1-a45d-4229-8e0a-ce8ffc8f2fae")
+		)
+		(pin "3"
+			(uuid "a8a8c42f-b452-468b-8146-fe2e5dd5baa6")
+		)
+		(pin "4"
+			(uuid "a9b25c2d-346d-44eb-b885-ec252b6731c5")
+		)
+		(instances
+			(project "cityel_dashboard_modules"
+				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
+					(reference "M6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "+3V3"
+		(at 330.2 92.71 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "fc3e13fa-aee9-4c4e-8cb8-b48b9d7952f5")
+	)
+	(label "JKBMS_RX"
+		(at 330.2 95.25 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "54528641-b18c-4305-92bf-1745da89699c")
+	)
+	(label "JKBMS_TX"
+		(at 330.2 97.79 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "5313eda0-651b-4f1d-ae87-da092a2890bf")
+	)
+	(label "GND"
+		(at 330.2 100.33 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "dade866e-cf95-440c-805d-5c6fc21eb049")
 	)
 	(sheet_instances
 		(path "/"
