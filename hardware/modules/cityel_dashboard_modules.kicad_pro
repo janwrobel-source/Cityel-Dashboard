@@ -285,10 +285,29 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.2,
+        "track_width": 0.25,
         "tuning_profile": "",
         "via_diameter": 0.6,
         "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.25,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.8,
+        "tuning_profile": "",
+        "via_diameter": 0.9,
+        "via_drill": 0.45,
         "wire_width": 6
       }
     ],
@@ -296,7 +315,38 @@
       "version": 5
     },
     "net_colors": {},
-    "netclass_assignments": {},
+    "netclass_assignments": {
+      "/+5V": [
+        "Power"
+      ],
+      "/+5V_BUCK": [
+        "Power"
+      ],
+      "/12V_FUSED": [
+        "Power"
+      ],
+      "/12V_PROT": [
+        "Power"
+      ],
+      "/12V_RAW": [
+        "Power"
+      ],
+      "/LED1_K": [
+        "Power"
+      ],
+      "/LED2_K": [
+        "Power"
+      ],
+      "/LED_DRAIN": [
+        "Power"
+      ],
+      "/SCAP_MID": [
+        "Power"
+      ],
+      "/SCAP_TOP": [
+        "Power"
+      ]
+    },
     "netclass_patterns": []
   },
   "pcbnew": {

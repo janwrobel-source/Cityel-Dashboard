@@ -22,7 +22,7 @@ constexpr uint8_t BTN_UP_PIN   = 6;
 constexpr uint8_t I2C_SDA_PIN       = 19;
 constexpr uint8_t I2C_SCL_PIN       = 20;
 constexpr uint8_t EXPANDER_I2C_ADDR = 0x20; // PCF8575 / TCA9555 / MCP23017 Harness IO
-constexpr uint8_t ODO_FRAM_I2C_ADDR = 0x51; // I2C FRAM (Odometer storage)
+constexpr uint8_t ODO_FRAM_I2C_ADDR = 0x50; // I2C FRAM (MB85RC256V default address, A0-A2=GND)
 constexpr uint8_t DS3231_I2C_ADDR   = 0x68; // DS3231 Real-Time Clock
 
 // --- 4. FarDriver Controller (One-LIN / SIF Input + Isolated UART2) ---
