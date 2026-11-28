@@ -19299,7 +19299,7 @@
 			)
 		)
 	)
-	(gr_text "LOW_B"
+	(gr_text "TRN_L"
 		(at 122.22 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "c7479e53-66fd-4195-ac9d-a28c180310d1")
@@ -19310,7 +19310,7 @@
 			)
 		)
 	)
-	(gr_text "HIGH_B"
+	(gr_text "TRN_R"
 		(at 127.3 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "0dc171ee-a5e4-4604-be98-0bcab8d2255d")
@@ -19321,7 +19321,7 @@
 			)
 		)
 	)
-	(gr_text "TRN_L"
+	(gr_text "PARK"
 		(at 132.38 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "e40c93dc-e86c-453a-a185-2960a1e11e87")
@@ -19332,7 +19332,7 @@
 			)
 		)
 	)
-	(gr_text "TRN_R"
+	(gr_text "LOW_B"
 		(at 137.46 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "bf8ce152-a8d8-4a8b-83bb-c37de7dabc6a")
@@ -19343,7 +19343,7 @@
 			)
 		)
 	)
-	(gr_text "BRAKE"
+	(gr_text "HIGH_B"
 		(at 142.54 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "7332ea9f-88ce-48c5-84a0-2c61095e641c")
@@ -19354,7 +19354,7 @@
 			)
 		)
 	)
-	(gr_text "HAZRD"
+	(gr_text "HBRAK"
 		(at 147.62 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "400af320-d442-43f6-9e34-1255122b23d3")
@@ -19365,7 +19365,7 @@
 			)
 		)
 	)
-	(gr_text "WIPER"
+	(gr_text "BFLUD"
 		(at 152.7 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "5337d311-f249-438f-b29a-8759513252bd")
@@ -19376,7 +19376,7 @@
 			)
 		)
 	)
-	(gr_text "REV"
+	(gr_text "HAZRD"
 		(at 157.78 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "9dab5bb4-02ab-4648-bd07-bcf1ca9fdeaa")
@@ -19609,7 +19609,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "LOW_B"
+	(gr_text "TRN_L"
 		(at 122.22 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "4320e63a-7a8f-4934-809a-83af3a96c99c")
@@ -19621,7 +19621,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "HIGH_B"
+	(gr_text "TRN_R"
 		(at 127.3 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "1839a258-d3fc-4d58-8930-cf253f97026b")
@@ -19633,7 +19633,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "TRN_L"
+	(gr_text "PARK"
 		(at 132.38 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "18601bfe-71f3-42f5-8c8b-1f8678bb9e43")
@@ -19645,7 +19645,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "TRN_R"
+	(gr_text "LOW_B"
 		(at 137.46 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "5ac40daa-1cf7-4d27-af56-df57baa8494a")
@@ -19657,7 +19657,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "BRAKE"
+	(gr_text "HIGH_B"
 		(at 142.54 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "7d0171c8-c7b2-4e6c-a393-d8b113d9299c")
@@ -19669,7 +19669,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "HAZRD"
+	(gr_text "HBRAK"
 		(at 147.62 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "53d625c6-31a1-4f79-928b-0a58ff00fbca")
@@ -19681,7 +19681,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "WIPER"
+	(gr_text "BFLUD"
 		(at 152.7 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "d0cad99a-762b-4664-9465-730d3a650204")
@@ -19693,7 +19693,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "REV"
+	(gr_text "HAZRD"
 		(at 157.78 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "3d07ccad-4be1-4fbb-858f-aba97291709e")
