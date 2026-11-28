@@ -19299,7 +19299,7 @@
 			)
 		)
 	)
-	(gr_text "HEAD"
+	(gr_text "LOW_B"
 		(at 122.22 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "c7479e53-66fd-4195-ac9d-a28c180310d1")
@@ -19310,7 +19310,7 @@
 			)
 		)
 	)
-	(gr_text "HIGH"
+	(gr_text "HIGH_B"
 		(at 127.3 42.9125 0)
 		(layer "F.SilkS")
 		(uuid "0dc171ee-a5e4-4604-be98-0bcab8d2255d")
@@ -19609,7 +19609,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "HEAD"
+	(gr_text "LOW_B"
 		(at 122.22 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "4320e63a-7a8f-4934-809a-83af3a96c99c")
@@ -19621,7 +19621,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "HIGH"
+	(gr_text "HIGH_B"
 		(at 127.3 32.299999 0)
 		(layer "B.SilkS")
 		(uuid "1839a258-d3fc-4d58-8930-cf253f97026b")
