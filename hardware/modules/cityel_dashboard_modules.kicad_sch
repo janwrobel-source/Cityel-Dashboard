@@ -11773,14 +11773,6 @@
 		)
 		(uuid "1b42732a-81d4-418d-b7c2-ab715cb203da")
 	)
-	
-	
-	
-	
-	
-	
-	
-	
 	(no_connect
 		(at 330.2 52.07)
 		(uuid "91d465ec-c1f2-4ad2-aea5-33f5b6a415c6")
@@ -12189,139 +12181,6 @@
 			(justify right bottom)
 		)
 		(uuid "dade866e-cf95-440c-805d-5c6fc21eb049")
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_02x10_Odd_Even")
-		(at 234.95 49.53 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "66a8f8a9-8279-4268-802e-e9c6d9843c5a")
-		(property "Reference" "J2"
-			(at 234.95 36.83 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "CrowPanel_2x10"
-			(at 234.95 64.77 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Connector_IDC:IDC-Header_2x10_P2.54mm_Vertical"
-			(at 234.95 49.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 234.95 49.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic connector, double row, 02x10, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 234.95 49.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "54813151-bc44-4ec5-bd0e-f07342bbaa3d")
-		)
-		(pin "10"
-			(uuid "9069c447-c86e-4ce3-947a-cf88ad43c242")
-		)
-		(pin "11"
-			(uuid "93aa5977-2c52-4683-bbf2-dd17da8e8674")
-		)
-		(pin "12"
-			(uuid "485987ba-426b-40ee-9d39-4c2ff179e0b6")
-		)
-		(pin "13"
-			(uuid "c693950f-786f-47d1-95dd-572854d4f617")
-		)
-		(pin "14"
-			(uuid "46fc4731-b524-462a-8e9d-c7488d2bbb4d")
-		)
-		(pin "15"
-			(uuid "e9364e9d-93b6-4bad-9282-a644df5b0cc4")
-		)
-		(pin "16"
-			(uuid "fa8bb83a-cb3e-43a8-af39-ea92073d7ebb")
-		)
-		(pin "17"
-			(uuid "5fe8e896-05c2-437a-806a-2a311cb70d9a")
-		)
-		(pin "18"
-			(uuid "27d33d69-67a9-4ed7-bac2-de686eaeafe3")
-		)
-		(pin "19"
-			(uuid "96877697-bcb9-454d-ab10-741b4eb14e48")
-		)
-		(pin "2"
-			(uuid "4e62c7f9-7433-46f2-9697-a8c35b556195")
-		)
-		(pin "20"
-			(uuid "f2a5ff16-dbd9-4126-8d8a-e8c2300e1710")
-		)
-		(pin "3"
-			(uuid "d144ef3c-c19d-4de1-8170-0f6b949ec06b")
-		)
-		(pin "4"
-			(uuid "f48894a6-70b0-413d-99c0-8bc0f87bb84f")
-		)
-		(pin "5"
-			(uuid "1f8bf5c8-ae08-49e1-a8a5-383c59dfa1a0")
-		)
-		(pin "6"
-			(uuid "e4bcdc28-2a65-4a83-8fc4-85ee41f5015b")
-		)
-		(pin "7"
-			(uuid "137e9a47-c7e1-4907-9a4d-3d7e26ec71c8")
-		)
-		(pin "8"
-			(uuid "f8ba6b9b-5729-4fe4-9631-a7cb34b58a82")
-		)
-		(pin "9"
-			(uuid "8370d20a-4a90-4870-81af-150d2182d104")
-		)
-		(instances
-			(project "cityel_dashboard_modules"
-				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
-					(reference "J2")
-					(unit 1)
-				)
-			)
-		)
 	)
 	(symbol
 		(lib_id "Connector:Screw_Terminal_01x02")
@@ -13766,206 +13625,6 @@
 		)
 		(uuid "4deea4f3-f1cf-4755-8d5e-b4ff3af7364a")
 	)
-	(label "FARD_UART_TX"
-		(at 229.86999999999998 39.370000000000005 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "a03666b9-dfcc-493d-9968-64e118c871ce")
-	)
-	(label "I2S_LRC"
-		(at 242.57 39.370000000000005 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "1eff6fdf-56cd-4da7-91ff-d2b7b40918c3")
-	)
-	(label "PWR_LOSS_N"
-		(at 229.86999999999998 41.910000000000004 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8878c405-a261-4f64-a5b9-fc297c4cdd26")
-	)
-	(label "FRONT_LIGHT_PWM"
-		(at 242.57 41.910000000000004 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "914d9578-9466-4442-9e94-ce8a1f79e3f2")
-	)
-	(label "FARD_SIF"
-		(at 229.86999999999998 44.45 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "d4701d51-7867-425b-ae97-a2d48ca3435d")
-	)
-	(label "I2S_DOUT"
-		(at 242.57 44.45 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "be51e78f-ab1a-4b5c-9bf2-d1cdf101e32c")
-	)
-	(label "JKBMS_TX"
-		(at 229.86999999999998 46.99 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "3e382c3a-c9fe-4c3f-8868-805c3d131735")
-	)
-	(label "JKBMS_RX"
-		(at 242.57 46.99 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "bdb9cc44-53ee-4ad6-b861-af597164cca2")
-	)
-	(label "I2C_SDA"
-		(at 229.86999999999998 49.53 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "d8ed47d2-9b12-49cd-adc7-c04b312f60f2")
-	)
-	(label "I2C_SCL"
-		(at 242.57 49.53 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "c22aba88-4038-4f85-824c-544a95c55093")
-	)
-	(label "FARD_UART_RX"
-		(at 229.86999999999998 52.07 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "13521f04-f72f-4dab-9ab6-e1f3a0f46343")
-	)
-	(label "I2S_BCLK"
-		(at 242.57 52.07 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8a161062-53af-4fe6-8458-c6607851d939")
-	)
-	(label "GND"
-		(at 229.86999999999998 54.61 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8ad1e4ce-85de-4db4-9438-c1f0fbe81e5e")
-	)
-	(label "+3V3"
-		(at 242.57 54.61 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "394b2cb8-97cc-4f62-a9a2-81b204a672aa")
-	)
-	(label "GND"
-		(at 229.86999999999998 57.15 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "f26460fc-1239-4003-acb6-91c2fb6ac33f")
-	)
-	(label "+3V3"
-		(at 242.57 57.15 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "1b655098-9c31-4b62-a05d-14a74967cfb6")
-	)
-	(label "GND"
-		(at 229.86999999999998 59.69 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "6b55c254-4efe-44b7-8b4e-2418f53f6d26")
-	)
-	(label "+3V3"
-		(at 242.57 59.69 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "62e1d16f-c9f5-4c87-9d65-9d4140efcc00")
-	)
-	(label "GND"
-		(at 229.86999999999998 62.230000000000004 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "5a982ab2-a2e4-4096-aff4-2e10d8616229")
-	)
-	(label "+3V3"
-		(at 242.57 62.230000000000004 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "856cf763-a5dd-408f-86c6-4cd6bc982004")
-	)
 	(label "+5V"
 		(at 200.66 44.45 180)
 		(effects
@@ -14507,6 +14166,339 @@
 	(no_connect
 		(at 299.72 55.879999999999995)
 		(uuid "5b7c38c9-b314-413a-be73-cbb7e2177e25")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_02x10_Odd_Even")
+		(at 234.95 49.53 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "600c3053-ca69-4ed6-8e38-a6e9759c7070")
+		(property "Reference" "J2"
+			(at 236.22 62.23 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "CrowPanel_2x10"
+			(at 236.22 34.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_IDC:IDC-Header_2x10_P2.54mm_Vertical"
+			(at 234.95 49.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 234.95 49.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, double row, 02x10, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 234.95 49.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d8b0f43e-c66c-416e-9117-03b07cc64da8")
+		)
+		(pin "10"
+			(uuid "12d9888e-600f-417c-9eab-e4955d6f6c87")
+		)
+		(pin "11"
+			(uuid "92c5432a-302f-41fb-8bf5-aef0585e224c")
+		)
+		(pin "12"
+			(uuid "cbf3f7fd-d17d-497c-86f2-62a064bef2f5")
+		)
+		(pin "13"
+			(uuid "7520a99c-e1b7-43da-b3fa-668a59405bba")
+		)
+		(pin "14"
+			(uuid "3bc8e182-87d3-402b-8317-7860e1afd55e")
+		)
+		(pin "15"
+			(uuid "0b418a77-680e-420a-8833-b2fe91a7f978")
+		)
+		(pin "16"
+			(uuid "53cac1a9-75d9-40b0-96d1-79cb97118cd1")
+		)
+		(pin "17"
+			(uuid "0be66e4f-7bc2-400b-9c4a-364c01df2cdc")
+		)
+		(pin "18"
+			(uuid "fca26869-4e8a-4939-ad26-3f1842d80702")
+		)
+		(pin "19"
+			(uuid "fd8f9a0d-f921-4e3b-82c4-36058da2ece8")
+		)
+		(pin "2"
+			(uuid "150702cb-9a43-4a10-b278-4a2cb87ed26b")
+		)
+		(pin "20"
+			(uuid "f8f05d5a-5cce-48ea-accd-f5dde8cbe107")
+		)
+		(pin "3"
+			(uuid "e1e46318-1486-4986-b774-7c3ce146e4be")
+		)
+		(pin "4"
+			(uuid "e5562b3a-ad38-4859-8be2-86b1a9501891")
+		)
+		(pin "5"
+			(uuid "55942a15-2e5a-4dfd-b0b4-c2f2ceaa7bae")
+		)
+		(pin "6"
+			(uuid "eae35f03-5565-4c04-af50-ae544ff599ac")
+		)
+		(pin "7"
+			(uuid "49f181d8-7e81-4f1e-a0c0-be5a2dc6010a")
+		)
+		(pin "8"
+			(uuid "faab4bf6-1a21-4611-a53f-a68d5402c47c")
+		)
+		(pin "9"
+			(uuid "907a4faf-c0f7-4e93-ba39-b8153c33470d")
+		)
+		(instances
+			(project "cityel_dashboard_modules"
+				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
+					(reference "J2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "I2S_LRC"
+		(at 229.86999999999998 39.370000000000005 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "122dbb82-e64b-4bb7-9cba-e7234db5f515")
+	)
+	(label "FARD_UART_TX"
+		(at 242.57 39.370000000000005 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "6d48d2ae-9e2a-4a4b-874c-a319c97054ab")
+	)
+	(label "FRONT_LIGHT_PWM"
+		(at 229.86999999999998 41.910000000000004 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "963fbedb-6e19-4d4a-8d9b-07e23ba555bd")
+	)
+	(label "PWR_LOSS_N"
+		(at 242.57 41.910000000000004 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7d8b13a9-7b07-4610-bc0f-a5c24bad5ee3")
+	)
+	(label "I2S_DOUT"
+		(at 229.86999999999998 44.45 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "d96828c3-f8eb-4e13-8f2c-bb7bd2e691c2")
+	)
+	(label "FARD_SIF"
+		(at 242.57 44.45 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "94422138-bbb9-4932-81a0-bf088b4d0de2")
+	)
+	(label "JKBMS_RX"
+		(at 229.86999999999998 46.99 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "79814a2a-b54b-4c7c-8a69-68ff20d7bd28")
+	)
+	(label "JKBMS_TX"
+		(at 242.57 46.99 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3f3eda96-37c9-4090-9898-8b0ca0d3f89c")
+	)
+	(label "I2C_SCL"
+		(at 229.86999999999998 49.53 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "2881546e-c767-45a3-a1d1-b7da99ff572d")
+	)
+	(label "I2C_SDA"
+		(at 242.57 49.53 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "8e3816b4-b3ab-44b8-b985-56f870906064")
+	)
+	(label "I2S_BCLK"
+		(at 229.86999999999998 52.07 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "531cf57b-0939-43a5-8a50-45e6fd7bc191")
+	)
+	(label "FARD_UART_RX"
+		(at 242.57 52.07 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "4b4b8c94-259d-40b1-b7ba-b8695563dca5")
+	)
+	(label "+3V3"
+		(at 229.86999999999998 54.61 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b0b05ca7-c26a-41a5-b71e-a461afdaf063")
+	)
+	(label "GND"
+		(at 242.57 54.61 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "d351099f-cac3-4198-a335-1d289b67dcdb")
+	)
+	(label "+3V3"
+		(at 229.86999999999998 57.15 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4d4af1c1-1bc4-4470-8c62-e3a7e6ef46c4")
+	)
+	(label "GND"
+		(at 242.57 57.15 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ba46a924-f256-4f93-9ee8-0624d6828e36")
+	)
+	(label "+3V3"
+		(at 229.86999999999998 59.69 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "beb0bdc0-c7c7-4403-8d83-234136b31986")
+	)
+	(label "GND"
+		(at 242.57 59.69 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e1e784da-daba-490f-9530-79377eda8f93")
+	)
+	(label "+3V3"
+		(at 229.86999999999998 62.230000000000004 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "82680afc-3f74-42b3-b05d-77d8b50f27b9")
+	)
+	(label "GND"
+		(at 242.57 62.230000000000004 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "24ed2945-1e07-4a02-9348-6d6c0b9f5ae8")
 	)
 	(sheet_instances
 		(path "/"
