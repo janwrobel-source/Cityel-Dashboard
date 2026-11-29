@@ -20268,6 +20268,17 @@
 			)
 		)
 	)
+	(gr_text "(ISO)"
+		(at 203.2 44.25 0)
+		(layer "F.SilkS")
+		(uuid "6ded8df9-8c16-4f1b-bc2d-21fd7aaeecb8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
 	(gr_text "L2-"
 		(at 206.9375 73.88 0)
 		(layer "F.SilkS")
@@ -20888,6 +20899,18 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "SGND = ISO GND"
+		(at 197.5 42 0)
+		(layer "B.SilkS")
+		(uuid "e13b8266-140c-4898-8ed5-fe5e5e1c6b65")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "SGND"
 		(at 202.575 32.299999 0)
 		(layer "B.SilkS")
@@ -20984,6 +21007,18 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "J5: SIF / HALL"
+		(at 197.5 40.1 0)
+		(layer "B.SilkS")
+		(uuid "4e5e7223-8c47-4587-89bb-69b352319d0a")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "J2: CROWPANEL 2x10"
 		(at 170.3175 70.97 0)
 		(layer "B.SilkS")
@@ -21024,18 +21059,6 @@
 		(at 173 41.3 0)
 		(layer "B.SilkS")
 		(uuid "495fea46-c616-428f-90d7-16cf41701066")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.16)
-			)
-			(justify mirror)
-		)
-	)
-	(gr_text "J5: SIF / HALL"
-		(at 197.5 41.3 0)
-		(layer "B.SilkS")
-		(uuid "4e5e7223-8c47-4587-89bb-69b352319d0a")
 		(effects
 			(font
 				(size 1 1)

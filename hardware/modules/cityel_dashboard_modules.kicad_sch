@@ -14772,6 +14772,17 @@
 		)
 		(uuid "2d8d0971-302e-4bfe-8a9d-1ca6f83a4dfa")
 	)
+	(text "NOTE: J5.3 (SIF_EXT_GND) is galvanically isolated.\nFor 3-wire 12V Hall sensor, jumper J5.3 to J4.5 (GND)."
+		(exclude_from_sim no)
+		(at 204.47 163.83 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left top)
+		)
+		(uuid "a8e7c512-9b14-4d6e-8c23-f19a3e4d7b01")
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")
