@@ -14,7 +14,7 @@
 "J2","CrowPanel_2x10","Connector_IDC:IDC-Header_2x10_P2.54mm_Vertical","1",""
 "J3","HARNESS_12V","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-8-5.08_1x08_P5.08mm_Horizontal","1",""
 "J4","FAN_HEAT_IN","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-5-5.08_1x05_P5.08mm_Horizontal","1",""
-"J5","SIF_OR_HALL_IN","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal","1",""
+"J5","SIF_OR_HALL_IN","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal","1",""
 "J8","FRONTLIGHT_2x3V","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal","1",""
 "J9","USB_5V_OUT","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal","1",""
 "M1","MP1584_5V_MOD","Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical","1",""
