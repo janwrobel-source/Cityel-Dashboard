@@ -22,7 +22,19 @@ enum class ExpanderType : uint8_t {
 
 constexpr ExpanderType EXPANDER_TYPE    = ExpanderType::PCF8575;
 
-// --- 4. FarDriver One-LIN / SIF & Odometer ---
+// --- 4. Speedometer Source (FarDriver One-LIN / SIF vs. Wheel Hall Sensor) & Odometer ---
+enum class SpeedSource : uint8_t {
+    FARDRIVER_SIF, // FarDriver One-LIN / SIF telemetry on FARD_SIF_PIN (J5)
+    HALL_SENSOR    // Wheel Hall-effect pulse sensor on FARD_SIF_PIN (J5)
+};
+
+#ifndef SPEED_SOURCE_HALL
+constexpr SpeedSource SPEED_SOURCE = SpeedSource::FARDRIVER_SIF;
+#else
+constexpr SpeedSource SPEED_SOURCE = SpeedSource::HALL_SENSOR;
+#endif
+
+// FarDriver SIF parameters (used when SPEED_SOURCE == SpeedSource::FARDRIVER_SIF)
 constexpr bool     SIF_INVERTED_BY_OPTO = true;
 constexpr float    FARD_SPEED_DIVISOR   = 1.0f;
 // Default: Byte 2, Bit 6 (0x40 = Park / Charge Lock on DKD/Protocol 21)
@@ -30,6 +42,19 @@ constexpr uint8_t  FARD_CHARGER_BYTE    = 2;
 constexpr uint8_t  FARD_CHARGER_MASK    = 0x40;
 constexpr uint32_t SIF_STALE_TIMEOUT_US = 1200000UL; // Zero speed after 1.2s without SIF packets
 constexpr uint32_t FARD_UART_BAUD       = 19200;     // FarDriver isolated UART2 baud rate
+
+enum class HallTriggerEdge : uint8_t {
+    FALLING_EDGE, // Opto output pulls LOW when Hall sensor conducts
+    RISING_EDGE   // Opto output returns HIGH when magnet leaves
+};
+
+// Wheel Hall-sensor parameters (used when SPEED_SOURCE == SpeedSource::HALL_SENSOR)
+// Measure exact roll-out circumference in mm with tire inflated to riding pressure.
+constexpr uint32_t        HALL_WHEEL_CIRCUMFERENCE_MM = 1420UL;    // ~90/90-12 CityEl tire (~1.42 m/rev)
+constexpr uint16_t        HALL_PULSES_PER_REV         = 1U;        // Magnets/pulses per full wheel revolution
+constexpr uint32_t        HALL_DEBOUNCE_US            = 2000UL;    // 2 ms noise/bounce blanking (up to 500 Hz)
+constexpr uint32_t        HALL_STALE_TIMEOUT_US       = 2500000UL; // Zero speed after 2.5s without wheel pulses
+constexpr HallTriggerEdge HALL_TRIGGER_EDGE           = HallTriggerEdge::FALLING_EDGE;
 
 // --- 5. JK-BMS Interface & Thermal Limits ---
 // Select JK-BMS physical interface: false = RS485 UART, true = TWAI CAN (250 kbps)
