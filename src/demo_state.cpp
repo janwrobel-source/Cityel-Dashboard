@@ -2,8 +2,8 @@
 #include "demo_state.h"
 #include "button_input.h"
 #include "config.h"
-#include "fardriver_sif.h"
 #include "harness_io.h"
+#include "odometer.h"
 #include "pins.h"
 #include "rtc_clock.h"
 
@@ -128,7 +128,7 @@ bool update(CityElState &car) {
             demo_active = false;
             car = CityElState{};
             CityElRTC::restoreClock(car);
-            CityElFarDriver::syncToState(car);
+            CityElOdometer::syncToState(car);
             CityElHarness::syncToState(car);
             Serial.println("[DEMO] Exited bench demo mode -> Restored live vehicle telemetry");
         }

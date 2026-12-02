@@ -6,6 +6,7 @@
 constexpr uint32_t SERIAL_BAUD_RATE     = 115200;
 constexpr bool     HARNESS_DEBUG_SERIAL = true;
 constexpr bool     SIF_DEBUG_SERIAL     = true;
+constexpr bool     HALL_DEBUG_SERIAL    = true;
 constexpr bool     JKBMS_DEBUG_SERIAL   = true;
 
 // --- 2. I2C Bus Timing & Recovery ---

@@ -7,8 +7,10 @@
 #include "demo_state.h"
 #include "fardriver_sif.h"
 #include "front_light.h"
+#include "hall_speedometer.h"
 #include "harness_io.h"
 #include "jkbms.h"
+#include "odometer.h"
 #include "pins.h"
 #include "rtc_clock.h"
 #include "sound_clicks.h"
@@ -101,7 +103,7 @@ void checkHardwarePowerLoss(CityElState &state) {
             CityElFrontLight::update(state);
 
             // 2. Flush any unsaved odometer tenths to FRAM / NVS while rail voltage is still high
-            CityElFarDriver::flushOdometer();
+            CityElOdometer::flush();
 
             // 3. Cancel queued redraws, lock display mutex (waits cleanly if Core 0 is mid-refresh),
             //    and draw the final Power-Off screen without releasing the mutex
@@ -155,7 +157,12 @@ void setup() {
 
     // 4. Initialize Vehicle Subsystems
     CityElRTC::begin(car);
-    CityElFarDriver::begin(car);
+    CityElOdometer::begin(car);
+    if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
+        CityElHallSpeedo::begin(car);
+    } else {
+        CityElFarDriver::begin(car);
+    }
     CityElHarness::begin(car);
     CityElAudio::begin(AUDIO_CLICK_VOLUME);
     CityElBMS::begin();
@@ -207,9 +214,16 @@ void loop() {
         if (CityElRTC::update(car)) {
             needs_redraw = true;
         }
-        if (CityElFarDriver::update(car)) {
-            needs_redraw = true;
+        if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
+            if (CityElHallSpeedo::update(car)) {
+                needs_redraw = true;
+            }
+        } else {
+            if (CityElFarDriver::update(car)) {
+                needs_redraw = true;
+            }
         }
+        CityElOdometer::updateSaveOnStop(car);
         if (CityElBMS::update(car)) {
             needs_redraw = true;
         }

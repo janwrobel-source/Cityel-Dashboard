@@ -25,8 +25,9 @@ constexpr uint8_t EXPANDER_I2C_ADDR = 0x20; // PCF8575 / TCA9555 / MCP23017 Harn
 constexpr uint8_t ODO_FRAM_I2C_ADDR = 0x50; // I2C FRAM (MB85RC256V default address, A0-A2=GND)
 constexpr uint8_t DS3231_I2C_ADDR   = 0x68; // DS3231 Real-Time Clock
 
-// --- 4. FarDriver Controller (One-LIN / SIF Input + Isolated UART2) ---
+// --- 4. Speedometer Input (J5: FarDriver One-LIN / SIF or Wheel Hall Sensor) & Isolated UART2 ---
 constexpr uint8_t FARD_SIF_PIN     = 15;
+constexpr uint8_t HALL_SPEED_PIN   = FARD_SIF_PIN; // Shared J5 opto-isolated input when using wheel Hall sensor
 constexpr uint8_t FARD_UART_TX_PIN = 3;   // Isolated UART2 TX -> FarDriver RX (ADuM1201)
 constexpr uint8_t FARD_UART_RX_PIN = 21;  // Isolated UART2 RX <- FarDriver TX (ADuM1201)
 
