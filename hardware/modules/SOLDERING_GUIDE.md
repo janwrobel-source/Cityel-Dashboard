@@ -137,7 +137,8 @@ You have **`6× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 4. Wire `M1`'s 4-pin male header (`1=IN+`, `2=IN-`, `3=OUT+`, `4=OUT-`) to the MP1584EN corner pads using short 20–22 AWG insulated wires (double-check `IN+`/`OUT+` before soldering!).
 
 ### 2. `M2` — DS3231 (ZS-042) I2C RTC *(CR2032 MODIFICATION)*
-1. **If using a standard non-rechargeable CR2032 coin cell:** Desolder and remove the tiny **charging resistor (`200 Ω`, marked `201`) or glass diode** right next to the `VCC` pin on the ZS-042 board. *(Skipping this tries to charge a primary lithium cell! Only leave it intact if using a rechargeable **LIR2032**.)*
+1. **If using a standard non-rechargeable CR2032 coin cell:** Desolder and remove either the tiny **orange glass diode** or the adjacent **`201` (`200 Ω`) charging resistor** right next to the `VCC` pin on the ZS-042 board (see [`ds3231_cr2032_mod.jpg`](ds3231_cr2032_mod.jpg)). *(Leave the nearby power LED and `102` resistor alone — or optionally remove the power LED if you want to save ~2 mA.)*
+   ![DS3231 ZS-042 CR2032 modification](ds3231_cr2032_mod.jpg)
 2. Check pin alignment with `M2` socket (top → bottom): `1=32K`, `2=SQW`, `3=SCL`, `4=SDA`, `5=VCC`, `6=GND`.
    - You can either plug the factory right-angle header directly into `M2` (module sits flat over the `M2 DS3231 ZS-042` outline) or swap it for a straight 1×6 male header if you prefer vertical mounting.
 3. Insert a fresh CR2032 battery (observe `+` up).
