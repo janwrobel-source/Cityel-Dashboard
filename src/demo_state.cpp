@@ -6,6 +6,7 @@
 #include "odometer.h"
 #include "pins.h"
 #include "rtc_clock.h"
+#include "sound_clicks.h"
 
 namespace {
 
@@ -138,6 +139,9 @@ bool update(CityElState &car) {
     if (demo_active && CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
         car.power_off = !car.power_off;
         car.clock_set_mode = ClockSetMode::NONE;
+        if (car.power_off && ENABLE_POWER_DOWN_SOUND) {
+            CityElAudio::playPowerDownSound();
+        }
         Serial.printf("[DEMO] Power-off screen toggled: %s\n", car.power_off ? "ON" : "OFF");
         return true;
     }

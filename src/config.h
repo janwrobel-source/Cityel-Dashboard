@@ -67,12 +67,22 @@ constexpr int8_t   LIMIT_BATT_TEMP_C    = 50;
 constexpr int8_t   LIMIT_BMS_MOS_C      = 80;
 constexpr uint32_t JKBMS_STALE_MS       = 3000UL; // Zero current display if BMS goes silent for 3s
 
-// --- 6. Panel Front Lighting (PWM) & Audio Clicks ---
-constexpr uint32_t FRONT_LIGHT_PWM_HZ   = 5000;
-constexpr uint8_t  FRONT_LIGHT_PWM_BITS = 8;
-constexpr uint8_t  FRONT_LIGHT_DUTY_ON  = 160; // PWM duty (0-255) when vehicle lights are on
-constexpr uint8_t  FRONT_LIGHT_DUTY_OFF = 0;
-constexpr float    AUDIO_CLICK_VOLUME   = 1.0f;
+// --- 6. Panel Front Lighting (PWM) & Audio Effects ---
+enum class BlinkerSound : uint8_t {
+    RELAY_CLICK = 0, // Classic mechanical relay tick/tock
+    C64_BLIP    = 1  // 1987 C64 SID pulse-wave boop/beep (#3)
+};
+
+constexpr uint32_t     FRONT_LIGHT_PWM_HZ            = 5000;
+constexpr uint8_t      FRONT_LIGHT_PWM_BITS          = 8;
+constexpr uint8_t      FRONT_LIGHT_DUTY_ON           = 160;   // PWM duty (0-255) when vehicle lights are on
+constexpr uint8_t      FRONT_LIGHT_DUTY_OFF          = 0;
+constexpr float        AUDIO_CLICK_VOLUME            = 1.0f;  // Volume (0.0 - 1.0) for mechanical relay click
+constexpr float        AUDIO_EVENT_VOLUME            = 0.85f; // Volume (0.0 - 1.0) for C64 blip & power-down sounds
+constexpr BlinkerSound DEFAULT_BLINKER_SOUND         = BlinkerSound::RELAY_CLICK;
+constexpr bool         ENABLE_BLINKER_SOUND_BUTTON   = true;  // Tap MENU (outside demo mode) to toggle Relay <-> C64 Blip
+constexpr bool         ENABLE_POWER_DOWN_SOUND       = true;  // Play random shutdown sound (#9 or #13) on power-off
+constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-down sound on brief key-flicks (<30s)
 
 // --- 7. E-Paper Refresh Scheduling & Bench Demo ---
 constexpr uint32_t EPD_FULL_REFRESH_INTERVAL_MS = 60000UL;  // Clean ghosting after >=60s once stationary

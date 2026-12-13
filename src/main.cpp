@@ -2,6 +2,7 @@
 #include <SPI.h>
 #include <Wire.h>
 #include <esp_sleep.h>
+#include "button_input.h"
 #include "config.h"
 #include "dashboard_renderer.h"
 #include "demo_state.h"
@@ -105,7 +106,12 @@ void checkHardwarePowerLoss(CityElState &state) {
             // 2. Flush any unsaved odometer tenths to FRAM / NVS while rail voltage is still high
             CityElOdometer::flush();
 
-            // 3. Cancel queued redraws, lock display mutex (waits cleanly if Core 0 is mid-refresh),
+            // 3. Start random power-down sound (#9 or #13) concurrently with E-Paper refresh if uptime >= threshold
+            if (ENABLE_POWER_DOWN_SOUND && (millis() >= POWER_DOWN_SOUND_MIN_UPTIME_MS)) {
+                CityElAudio::playPowerDownSound();
+            }
+
+            // 4. Cancel queued redraws, lock display mutex (waits cleanly if Core 0 is mid-refresh),
             //    and draw the final Power-Off screen without releasing the mutex
             portENTER_CRITICAL(&display_mux);
             pending_redraw = false;
@@ -119,7 +125,8 @@ void checkHardwarePowerLoss(CityElState &state) {
             display.hibernate();
             digitalWrite(EPD_PWR_PIN, LOW);
 
-            // 4. Enter deep sleep (wakes automatically if 12V power returns before supercap drains)
+            // 5. Ensure power-down sound finishes cleanly, then enter deep sleep
+            CityElAudio::waitUntilIdle(1500);
             enterDeepSleepUntilPowerReturns();
         }
     } else {
@@ -165,6 +172,9 @@ void setup() {
     }
     CityElHarness::begin(car);
     CityElAudio::begin(AUDIO_CLICK_VOLUME);
+    if (ENABLE_BLINKER_SOUND_BUTTON) {
+        pinMode(BTN_MENU_PIN, INPUT_PULLUP);
+    }
     CityElBMS::begin();
     CityElDemo::begin(car, false);
 
@@ -211,6 +221,9 @@ void loop() {
 
     // --- 2. LIVE VEHICLE TELEMETRY (Suspended while Bench Demo is active) ---
     if (!demo_now) {
+        if (ENABLE_BLINKER_SOUND_BUTTON && CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
+            CityElAudio::toggleBlinkerSound();
+        }
         if (CityElRTC::update(car)) {
             needs_redraw = true;
         }
