@@ -1,8 +1,8 @@
 # CityEl Dashboard (Option 3) — Soldering & Assembly Guide
 
-Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB** (`134.5 × 84.256 mm`, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
+Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 2)** (`134.5 × 99.5 mm`, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
 
-> **Board Reference Orientation:** Throughout this guide, **"Top"** means the long edge with the row of screw terminals (`J1`, `J3`, `J4`, `J5`) at the top, looking at the **Front (component) side** of the PCB (`J1` at top-left, `J5` at top-right, `J9` at bottom-left, `J8` at middle-right).
+> **Board Reference Orientation:** Throughout this guide, **"Top"** means the long edge with the row of screw terminals (`J1`, `J3`, `J4`, `J5`) at the top, looking at the **Front (component) side** of the PCB (`J1` at top-left, `J5` at top-right, `J9` at lower-left, `J10` at bottom-left, `J8` at middle-right).
 
 ---
 
@@ -72,22 +72,22 @@ Bend leads cleanly at 7.62 mm pitch, insert flush, solder, and trim. Double-chec
 
 ---
 
-### Stage 5 — Female Pin Header Sockets for Modules (`M1`–`M9`)
+### Stage 5 — Female Pin Header Sockets for Modules (`M1`–`M10`)
 
 You have **2× 40-pin** 2.54 mm female header strips (`DS1002-01-1X40V13`). Cutting a female header sacrifices **1 pin position per cut**:
 1. Pull the metal contact out of the sacrificial slot with needle-nose pliers.
 2. Cut cleanly down the center of that empty plastic slot with flush cutters.
 3. Sand the cut edge smooth so adjacent sockets don't interfere.
 
-#### Exact Cutting Map (58 socket pins + 7 sacrificial cuts = 65 of 80 pins used)
+#### Exact Cutting Map (62 socket pins + 8 sacrificial cuts = 70 of 80 pins used)
 - **Strip 1 (40 pins → 38 used, 2 spare):**
   - `10` (`M3`) + `[cut]` + `10` (`M4`) + `[cut]` + `8` (`M8`) + `[cut]` + `7` (`M5`)
-- **Strip 2 (40 pins → 27 used, 13 spare):**
-  - `6` (`M2`) + `[cut]` + `5` (`M9`) + `[cut]` + `4` (`M1`) + `[cut]` + `4` (`M6`) + `[cut]` + `4` (`M7`)
+- **Strip 2 (40 pins → 32 used, 8 spare):**
+  - `6` (`M2`) + `[cut]` + `5` (`M9`) + `[cut]` + `4` (`M1`) + `[cut]` + `4` (`M6`) + `[cut]` + `4` (`M7`) + `[cut]` + `4` (`M10`)
 
 #### Soldering Alignment Tip
 - Tack **one end pin** of each female socket first, check that it sits perfectly vertical and flat against the PCB, then solder the remaining pins.
-- **Especially for `M3` + `M4` + `M9` (`PCF8575`):** Tack the sockets lightly, test-fit the `PCF8575` module (with loose male headers inserted) to verify zero binding across all 3 rows, then finish soldering all 25 socket pins.
+- **Especially for multi-header modules (`M3`+`M4`+`M9` `PCF8575` and `M7`+`M10` `ADuM1201`):** Tack the sockets lightly, test-fit the module (with loose male headers inserted) to verify zero binding across rows, then finish soldering all socket pins.
 
 ---
 
@@ -100,9 +100,9 @@ You have **2× 40-pin** 2.54 mm female header strips (`DS1002-01-1X40V13`). Cutt
 
 ---
 
-### Stage 7 — 5.08 mm Screw Terminals (`J1`, `J3`, `J4`, `J5`, `J8`, `J9`)
+### Stage 7 — 5.08 mm Screw Terminals (`J1`, `J3`, `J4`, `J5`, `J8`, `J9`, `J10`)
 
-You have **`6× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin) = **24 poles total**. Slide the interlocking dovetails together **before** inserting into the PCB:
+You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin) = **28 poles total**. Slide the interlocking dovetails together **before** inserting into the PCB:
 
 | Ref | Poles | Interlock Combination | Wire Entry Direction |
 |---|---:|---|---|
@@ -112,6 +112,7 @@ You have **`6× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 | `J5` (`SIF_OR_HALL_IN`) | 3 | `1× 3-pin` | Faces **TOP** (outward edge) |
 | `J8` (`FRONTLIGHT_2x3V`) | 4 | `2-pin + 2-pin` | Faces **RIGHT** (outward edge) |
 | `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **TOP** (or outward as preferred — check wire routing) |
+| `J10` (`FARD_UART_ISO`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward edge) |
 
 ---
 
@@ -162,14 +163,17 @@ You have **`6× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 2. Solder the 3-pin 5.08 mm screw terminal (or pigtails) to the isolated RS485 side (`A+`, `B-`, `⏚`).
 3. Plug into `M6` so the yellow isolation slot sits directly above the carrier PCB's copper keepout moat.
 
-### 6. `M7` — ADuM1201 Short Board (FarDriver Isolated UART2)
-1. Solder a 1×4 male header to **Side 1** (`1=V1`, `2=AO`, `3=BI`, `4=G1` top → bottom) and plug into `M7`.
-2. Solder a 4-pin header or flying leads to **Side 2** (`V2`, `AI`, `BO`, `G2`) to connect to the FarDriver controller's isolated UART2 cable (`V2` powered by FarDriver's 5 V/3.3 V UART rail, `G2` to FarDriver GND).
-3. Ensure Side 2 wires never cross over to the carrier PCB's `GND` side.
+### 6. `M7` + `M10` — ADuM1201 Short Board (FarDriver Isolated UART2 → `J10`)
+1. Insert two `1×4` male headers into the soldered **`M7`** (top) and **`M10`** (bottom, `12.70 mm` spacing) female sockets on the carrier PCB.
+2. Seat the `ADuM1201` board **component-side UP** across both rows, matching the corner pin labels printed inside the `ADuM1201` silkscreen box:
+   - **Top row (`M7`, Left → Right):** `G1 (GND)`, `BI (ESP_TX)`, `AO (ESP_RX)`, `V1 (+3V3)`
+   - **Bottom row (`M10`, Left → Right):** `G2 (IGND)`, `BO (FD_RX)`, `AI (FD_TX)`, `V2 (IVCC)`
+3. Solder all 8 pins while seated in `M7`/`M10`.
+4. Wire the FarDriver controller's 4-pin UART cable directly into the isolated bottom-edge screw terminal **`J10`** (`IGND`, `FD_RX`, `FD_TX`, `IVCC`).
 
 ### 7. `M8` — MB85RC256V I2C FRAM (32 KB Odometer)
-1. Solder the 1×8 male header onto the FRAM breakout.
-2. Plug into `M8` verifying left → right pin order: `1=VCC`, `2=GND`, `3=WP`, `4=SCL`, `5=SDA`, `6=A2`, `7=A1`, `8=A0`. (`WP` is tied to `GND` on the carrier PCB; I2C address = `0x50`.)
+1. Solder the `1×8` male header onto the FRAM breakout (pins pointing down from the back of the FRAM board so **components & FRAM silkscreen face UP**).
+2. Plug into `M8` (along the bottom edge of the `M8 FRAM` box), matching the **`VCC`** (left, Pin 1 square pad) and **`A0`** (right, Pin 8) silkscreen markers: Left → Right = `1=VCC`, `2=GND`, `3=WP`, `4=SCL`, `5=SDA`, `6=A2`, `7=A1`, `8=A0`. (`WP` is tied to `GND` on the carrier PCB; I2C address = `0x50`.)
 
 ---
 
@@ -191,7 +195,8 @@ You have **`6× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 - [ ] `J1.1 (12V_RAW)` to `J1.2 (GND)` — NOT shorted (> 10 kΩ)
 - [ ] `J9.1 (+5V)` to `J9.2 (GND)` — NOT shorted
 - [ ] `J2.13 (+3V3)` to `J2.14 (GND)` — NOT shorted
-- [ ] `J5.3 (SGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms galvanic isolation)*
+- [ ] `J5.3 (SGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms SIF galvanic isolation)*
+- [ ] `J10.4 (IGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms FarDriver UART galvanic isolation)*
 
 ### Step B — Power Stage Test (`M1` Installed ONLY, All Other Modules & CrowPanel Unplugged)
 1. Apply **12.0 V** (current-limited to ~300–500 mA if using a bench supply) to **`J1`** (`+12V` / `GND`).
