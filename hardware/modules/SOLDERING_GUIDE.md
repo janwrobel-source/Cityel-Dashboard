@@ -1,8 +1,8 @@
 # CityEl Dashboard (Option 3) — Soldering & Assembly Guide
 
-Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 2)** (`134.5 × 99.5 mm`, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
+Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 2.1)** (`134.5 × 104.0 mm`, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
 
-> **Board Reference Orientation:** Throughout this guide, **"Top"** means the long edge with the row of screw terminals (`J1`, `J3`, `J4`, `J5`) at the top, looking at the **Front (component) side** of the PCB (`J1` at top-left, `J5` at top-right, `J9` at lower-left, `J10` at bottom-left, `J8` at middle-right).
+> **Board Reference Orientation:** Throughout this guide, **"Top"** means the long edge with the row of screw terminals (`J1`, `J3`, `J4`, `J5`) at the top, looking at the **Front (component) side** of the PCB (`J1` at top-left, `J5` at top-right, `J9` at lower-left, `J10` at bottom-left, `J11` at bottom-right, `J8` at middle-right).
 
 ---
 
@@ -72,22 +72,23 @@ Bend leads cleanly at 7.62 mm pitch, insert flush, solder, and trim. Double-chec
 
 ---
 
-### Stage 5 — Female Pin Header Sockets for Modules (`M1`–`M10`)
+### Stage 5 — Female Pin Header Sockets for Modules (`M1`–`M11`)
 
 You have **2× 40-pin** 2.54 mm female header strips (`DS1002-01-1X40V13`). Cutting a female header sacrifices **1 pin position per cut**:
 1. Pull the metal contact out of the sacrificial slot with needle-nose pliers.
 2. Cut cleanly down the center of that empty plastic slot with flush cutters.
 3. Sand the cut edge smooth so adjacent sockets don't interfere.
 
-#### Exact Cutting Map (62 socket pins + 8 sacrificial cuts = 70 of 80 pins used)
-- **Strip 1 (40 pins → 38 used, 2 spare):**
+#### Exact Cutting Map (67 socket slots + 9 sacrificial cuts = 76 of 80 pins used)
+- **Strip 1 (40 pins → 38 used + 1 end cut = 39, 1 spare):**
   - `10` (`M3`) + `[cut]` + `10` (`M4`) + `[cut]` + `8` (`M8`) + `[cut]` + `7` (`M5`)
-- **Strip 2 (40 pins → 32 used, 8 spare):**
-  - `6` (`M2`) + `[cut]` + `5` (`M9`) + `[cut]` + `4` (`M1`) + `[cut]` + `4` (`M6`) + `[cut]` + `4` (`M7`) + `[cut]` + `4` (`M10`)
+- **Strip 2 (40 pins → 38 used + 1 end cut = 39, 1 spare):**
+  - `6` (`M2`) + `[cut]` + `5` (`M9`) + `[cut]` + **`5` (`M11` — pull out pins 2 & 4!)** + `[cut]` + `4` (`M1`) + `[cut]` + `4` (`M6`) + `[cut]` + `4` (`M7`) + `[cut]` + `4` (`M10`)
+  - *For `M11` (`5.08 mm` RS485 pitch):* Pull out metal contacts **2** and **4** from the 5-slot piece so the remaining 3 contacts (`1, 3, 5`) drop straight into `M11`'s 3 PCB holes at exact `5.08 mm` spacing and match `M6`'s `8.5 mm` socket height!
 
 #### Soldering Alignment Tip
 - Tack **one end pin** of each female socket first, check that it sits perfectly vertical and flat against the PCB, then solder the remaining pins.
-- **Especially for multi-header modules (`M3`+`M4`+`M9` `PCF8575` and `M7`+`M10` `ADuM1201`):** Tack the sockets lightly, test-fit the module (with loose male headers inserted) to verify zero binding across rows, then finish soldering all socket pins.
+- **Especially for multi-header modules (`M3`+`M4`+`M9` `PCF8575`, `M7`+`M10` `ADuM1201`, and `M6`+`M11` `TTL-RS485`):** Tack the sockets lightly, test-fit the module (with loose male headers inserted) to verify zero binding across rows, then finish soldering all socket pins.
 
 ---
 
@@ -100,9 +101,9 @@ You have **2× 40-pin** 2.54 mm female header strips (`DS1002-01-1X40V13`). Cutt
 
 ---
 
-### Stage 7 — 5.08 mm Screw Terminals (`J1`, `J3`, `J4`, `J5`, `J8`, `J9`, `J10`)
+### Stage 7 — 5.08 mm Screw Terminals (`J1`, `J3`, `J4`, `J5`, `J8`, `J9`, `J10`, `J11`)
 
-You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin) = **28 poles total**. Slide the interlocking dovetails together **before** inserting into the PCB:
+You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`5× MKDSN2.5/3-5.08`** (3-pin) = **31 poles total**. Slide the interlocking dovetails together **before** inserting into the PCB:
 
 | Ref | Poles | Interlock Combination | Wire Entry Direction |
 |---|---:|---|---|
@@ -113,6 +114,7 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 | `J8` (`FRONTLIGHT_2x3V`) | 4 | `2-pin + 2-pin` | Faces **RIGHT** (outward edge) |
 | `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **TOP** (or outward as preferred — check wire routing) |
 | `J10` (`FARD_UART_ISO`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward edge) |
+| `J11` (`JKBMS_RS485_ISO`) | 3 | `1× 3-pin` | Faces **BOTTOM** (outward edge) |
 
 ---
 
@@ -158,10 +160,13 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 2. Solder the 2-pin speaker screw terminal to `SPK+` / `SPK-` on the module.
 3. Connect an 8 Ω / 4 Ω speaker to `SPK+` / `SPK-` (**never** connect either speaker terminal to vehicle/board `GND`).
 
-### 5. `M6` — Isolated TTL-RS485 V1.0 (JK-BMS)
-1. Solder a 1×4 male header to the TTL side (`1=VIN`, `2=TX`, `3=RX`, `4=GND` top → bottom).
-2. Solder the 3-pin 5.08 mm screw terminal (or pigtails) to the isolated RS485 side (`A+`, `B-`, `⏚`).
-3. Plug into `M6` so the yellow isolation slot sits directly above the carrier PCB's copper keepout moat.
+### 5. `M6` + `M11` — Isolated TTL-RS485 V1.0 (JK-BMS → `J11`)
+1. Insert a `1×4` (`2.54 mm`) male header into **`M6`** (top) and a `1×5`-minus-pins-2-&-4 (`5.08 mm` spacing) male header into **`M11`** (bottom, exact `31.0 mm` centered spacing).
+2. Seat the `TTL-RS485 V1.0` board **component-side UP** across both rows, matching the silkscreen pin labels inside the `TTL-RS485 V1` box:
+   - **Top row (`M6`, Left → Right):** `GND`, `RX`, `TX`, `VIN (+3V3)`
+   - **Bottom row (`M11`, Left → Right):** `SHLD (⏚)`, `B-`, `A+`
+3. Solder all 7 pins while seated in `M6`/`M11` so both ends of the module are mechanically anchored against vehicle vibration.
+4. Wire the JK-BMS RS485 cable directly into the isolated bottom-right screw terminal **`J11`** (`A+`, `B-`, `SHLD`).
 
 ### 6. `M7` + `M10` — ADuM1201 Short Board (FarDriver Isolated UART2 → `J10`)
 1. Insert two `1×4` male headers into the soldered **`M7`** (top) and **`M10`** (bottom, `12.70 mm` spacing) female sockets on the carrier PCB.
@@ -197,6 +202,7 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`4× MKDSN2.5/3-5.08`** (3-pin)
 - [ ] `J2.13 (+3V3)` to `J2.14 (GND)` — NOT shorted
 - [ ] `J5.3 (SGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms SIF galvanic isolation)*
 - [ ] `J10.4 (IGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms FarDriver UART galvanic isolation)*
+- [ ] `J11.3 (A+)` / `J11.1 (SHLD)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms JK-BMS RS485 galvanic isolation)*
 
 ### Step B — Power Stage Test (`M1` Installed ONLY, All Other Modules & CrowPanel Unplugged)
 1. Apply **12.0 V** (current-limited to ~300–500 mA if using a bench supply) to **`J1`** (`+12V` / `GND`).

@@ -7049,6 +7049,193 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x03"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x03"
+			(at 0 -5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x03_1_1"
+			(rectangle
+				(start -1.27 3.81)
+				(end 1.27 -3.81)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 	)
 	(symbol
 		(lib_id "Connector:Screw_Terminal_01x02")
@@ -15043,6 +15230,241 @@
 			(justify left top)
 		)
 		(uuid "5c28e3f5-7b92-4fa3-a8d2-a14b5f6e2310")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x03")
+		(at 335.28 187.96 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3401")
+		(property "Reference" "M11"
+			(at 335.28 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TTL_RS485_ISO_SIDE"
+			(at 335.28 181.61 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "cityel_custom:PinSocket_1x03_P5.08mm_From1x05_Vertical"
+			(at 335.28 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 335.28 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "TTL-RS485 V1.0 isolated RS485 side socket (5.08mm pitch from 1x05 socket minus pins 2 & 4)"
+			(at 335.28 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3402")
+		)
+		(pin "2"
+			(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3403")
+		)
+		(pin "3"
+			(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3404")
+		)
+		(instances
+			(project "cityel_dashboard_modules"
+				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
+					(reference "M11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "RS485_ISO_SHLD"
+		(at 330.2 185.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3405")
+	)
+	(label "RS485_ISO_B"
+		(at 330.2 187.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3406")
+	)
+	(label "RS485_ISO_A"
+		(at 330.2 190.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6d39f4a6-8c03-4fb4-b9e3-b25c6f7e3407")
+	)
+	(symbol
+		(lib_id "Connector:Screw_Terminal_01x03")
+		(at 375.92 187.96 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4501")
+		(property "Reference" "J11"
+			(at 375.92 182.88 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "JKBMS_RS485_ISO"
+			(at 375.92 194.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"
+			(at 375.92 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 375.92 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Galvanically isolated JK-BMS RS485 screw terminal (SHLD, B-, A+)"
+			(at 375.92 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4502")
+		)
+		(pin "2"
+			(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4503")
+		)
+		(pin "3"
+			(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4504")
+		)
+		(instances
+			(project "cityel_dashboard_modules"
+				(path "/8d6b6911-dee3-4664-968d-c798e363292a"
+					(reference "J11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "RS485_ISO_SHLD"
+		(at 370.84 185.42 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4505")
+	)
+	(label "RS485_ISO_B"
+		(at 370.84 187.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4506")
+	)
+	(label "RS485_ISO_A"
+		(at 370.84 190.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4507")
+	)
+	(text "NOTE: M11 + J11 (JK-BMS RS485 Side 2, exact 31.0mm centered from M6) are galvanically isolated.\nJ11.1 (RS485_ISO_SHLD) is isolated shield/earth — do NOT tie to board GND."
+		(exclude_from_sim no)
+		(at 320.04 197.485 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+			(justify left top)
+		)
+		(uuid "7e4af5b7-9d14-4fc5-caf4-c36d7f8e4508")
 	)
 	(sheet_instances
 		(path "/"
