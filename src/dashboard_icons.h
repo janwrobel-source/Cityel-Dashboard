@@ -198,4 +198,18 @@ namespace CityElIcons {
             d.fillTriangle(ax, y + 13, ax - 2, y + 16, ax + 2, y + 16, col);
         }
     }
+
+    // 13. Speaker / Audio Icon (24x24) for Settings Modal
+    inline void drawSpeakerIcon(Adafruit_GFX &d, int16_t x, int16_t y, uint16_t col) {
+        d.fillRect(x + 2, y + 8, 5, 8, col);
+        d.fillTriangle(x + 7, y + 8, x + 13, y + 3, x + 13, y + 20, col);
+        d.fillTriangle(x + 7, y + 15, x + 7, y + 8, x + 13, y + 20, col);
+        // Sound wave arcs on right
+        d.drawLine(x + 16, y + 8,  x + 18, y + 10, col);
+        d.drawLine(x + 18, y + 10, x + 18, y + 13, col);
+        d.drawLine(x + 18, y + 13, x + 16, y + 15, col);
+        d.drawLine(x + 19, y + 5,  x + 21, y + 8,  col);
+        d.drawLine(x + 21, y + 8,  x + 21, y + 15, col);
+        d.drawLine(x + 21, y + 15, x + 19, y + 18, col);
+    }
 }

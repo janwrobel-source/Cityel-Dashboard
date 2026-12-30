@@ -327,6 +327,139 @@ void drawCityElLogo(DashboardDisplay &display) {
     display.drawBitmap(lx, ly, CITYEL_LOGO_BITMAP, CITYEL_LOGO_WIDTH, CITYEL_LOGO_HEIGHT, GxEPD_BLACK);
 }
 
+void drawClockSetBanner(DashboardDisplay &display, ClockSetMode mode) {
+    const int16_t bx = 216, by = 211, bw = 380, bh = 50;
+    const int16_t cx = bx + bw / 2;
+
+    display.fillRoundRect(bx + 3, by + 3, bw, bh, 6, GxEPD_BLACK);
+    display.fillRoundRect(bx, by, bw, bh, 6, GxEPD_WHITE);
+    display.drawRoundRect(bx, by, bw, bh, 6, GxEPD_BLACK);
+    display.drawRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 5, GxEPD_BLACK);
+
+    display.setFont(&FreeSansBold9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    if (mode == ClockSetMode::HOURS) {
+        drawCenteredText(display, "SET CLOCK: HOURS", cx, by + 16);
+        drawCenteredText(display, "UP/DN: Adjust   CONF: Minutes", cx, by + 36);
+    } else {
+        drawCenteredText(display, "SET CLOCK: MINUTES", cx, by + 16);
+        drawCenteredText(display, "UP/DN: Adjust   CONF: Save", cx, by + 36);
+    }
+}
+
+void drawSettingsTabPill(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
+                         const char *label, bool active) {
+    if (active) {
+        display.fillRoundRect(x, y, w, h, 5, GxEPD_BLACK);
+        display.setTextColor(GxEPD_WHITE);
+    } else {
+        display.drawRoundRect(x, y, w, h, 5, GxEPD_BLACK);
+        display.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 4, GxEPD_BLACK);
+        display.setTextColor(GxEPD_BLACK);
+    }
+    display.setFont(&FreeSansBold9pt7b);
+    drawCenteredText(display, label, x + w / 2, y + h / 2);
+    display.setTextColor(GxEPD_BLACK);
+}
+
+void drawSoundOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
+                         const char *title, const char *tag, bool selected) {
+    uint16_t fg = selected ? GxEPD_WHITE : GxEPD_BLACK;
+    if (selected) {
+        display.fillRoundRect(x, y, w, h, 6, GxEPD_BLACK);
+    } else {
+        display.drawRoundRect(x, y, w, h, 6, GxEPD_BLACK);
+        display.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 5, GxEPD_BLACK);
+    }
+
+    int16_t cy = y + h / 2;
+    if (selected) {
+        display.fillTriangle(x + 14, cy - 7, x + 14, cy + 7, x + 24, cy, fg);
+    }
+    CityElIcons::drawSpeakerIcon(display, x + 30, cy - 12, fg);
+
+    display.setFont(&FreeSansBold12pt7b);
+    display.setTextColor(fg);
+    int16_t bx = 0, by = 0;
+    uint16_t tw = 0, th = 0;
+    display.getTextBounds("A", 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + 62, cy - (int16_t)(th / 2) - by);
+    display.print(title);
+
+    display.setFont(&FreeSansBold9pt7b);
+    display.getTextBounds(tag, 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + w - (int16_t)tw - 14 - bx, cy - (int16_t)(th / 2) - by);
+    display.print(tag);
+
+    display.setTextColor(GxEPD_BLACK);
+}
+
+void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
+    const int16_t mx = 214, my = 50, mw = 392, mh = 212;
+    const int16_t cx = mx + mw / 2;
+
+    // Card drop-shadow + double border
+    display.fillRoundRect(mx + 4, my + 4, mw, mh, 8, GxEPD_BLACK);
+    display.fillRoundRect(mx, my, mw, mh, 8, GxEPD_WHITE);
+    display.drawRoundRect(mx, my, mw, mh, 8, GxEPD_BLACK);
+    display.drawRoundRect(mx + 1, my + 1, mw - 2, mh - 2, 7, GxEPD_BLACK);
+
+    // Top navigation tabs
+    bool on_sound = (car.settings_mode == SettingsMode::BLINKER_SOUND);
+    drawSettingsTabPill(display, mx + 12,  my + 8, 179, 30, "1. SOUND",      on_sound);
+    drawSettingsTabPill(display, mx + 201, my + 8, 179, 30, "2. BRIGHTNESS", !on_sound);
+    display.drawFastHLine(mx + 12, my + 44, mw - 24, GxEPD_BLACK);
+
+    if (on_sound) {
+        bool relay_sel = (car.blinker_sound == BlinkerSound::RELAY_CLICK);
+        drawSoundOptionCard(display, mx + 16, my + 53,  360, 50, "RELAY CLICK",   "Classic",   relay_sel);
+        drawSoundOptionCard(display, mx + 16, my + 111, 360, 50, "1987 C64 BLIP", "Retro SID", !relay_sel);
+    } else {
+        uint8_t level = constrain(car.frontlight_level, 0, FRONT_LIGHT_MAX_LEVEL);
+        CityElIcons::drawParkingLights(display, mx + 28, my + 56, GxEPD_BLACK);
+
+        char pct_str[16];
+        if (level == 0) {
+            snprintf(pct_str, sizeof(pct_str), "OFF (0%%)");
+        } else {
+            snprintf(pct_str, sizeof(pct_str), "%u%%", static_cast<unsigned>(level * 10U));
+        }
+        display.setFont(&FreeSansBold18pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, pct_str, cx + 10, my + 72);
+
+        // 10-segment horizontal brightness bar
+        const int16_t bx = mx + 20, by = my + 102, bw = 352, bh = 32;
+        display.drawRect(bx, by, bw, bh, GxEPD_BLACK);
+        display.drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
+
+        for (uint8_t i = 0; i < FRONT_LIGHT_MAX_LEVEL; i++) {
+            int16_t sx = bx + 8 + (i * 34);
+            int16_t sy = by + 6;
+            if (i < level) {
+                display.fillRect(sx, sy, 30, 20, GxEPD_BLACK);
+            } else {
+                display.drawRect(sx, sy, 30, 20, GxEPD_BLACK);
+            }
+        }
+
+        display.setFont(&FreeSansBold9pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display,
+                         level > 0 ? "Live LED preview ON" : "Panel LEDs OFF (0%)",
+                         cx, my + 154);
+    }
+
+    // Bottom control legend
+    display.drawFastHLine(mx + 12, my + 174, mw - 24, GxEPD_BLACK);
+    display.setFont(&FreeSansBold9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    drawCenteredText(display,
+                     on_sound ? "UP/DN: Select  MENU: Light  CONF: OK"
+                              : "UP/DN: Level   MENU / CONF: Done",
+                     cx, my + 193);
+}
+
 } // namespace
 
 void renderDashboard(DashboardDisplay &display, const CityElState &car, bool full_refresh) {
@@ -374,19 +507,27 @@ void renderDashboard(DashboardDisplay &display, const CityElState &car, bool ful
         drawCenteredTextBaseline(display, amp_str, 114 + 26, 92);
         drawCurrentBar(display, car.current_amps);
 
-        drawSpeedArch(display, car.speed_kmh);
-        display.setFont(&FreeSansBold24pt7b);
-        display.setTextColor(GxEPD_BLACK);
-        display.setTextSize(2);
-        char spd_str[4];
-        snprintf(spd_str, sizeof(spd_str), "%u", car.speed_kmh);
-        drawCenteredTextBaseline(display, spd_str, 396, 174);
-        display.setTextSize(1);
+        if (car.settings_mode != SettingsMode::NONE) {
+            drawSettingsModal(display, car);
+        } else {
+            drawSpeedArch(display, car.speed_kmh);
+            display.setFont(&FreeSansBold24pt7b);
+            display.setTextColor(GxEPD_BLACK);
+            display.setTextSize(2);
+            char spd_str[4];
+            snprintf(spd_str, sizeof(spd_str), "%u", car.speed_kmh);
+            drawCenteredTextBaseline(display, spd_str, 396, 174);
+            display.setTextSize(1);
 
-        display.setFont(&FreeSansBold12pt7b);
-        display.setTextColor(GxEPD_BLACK);
-        drawCenteredTextBaseline(display, "km/h", 396, 202);
-        drawOdometerRoller(display, car.odometer_km, car.odo_tenths);
+            display.setFont(&FreeSansBold12pt7b);
+            display.setTextColor(GxEPD_BLACK);
+            drawCenteredTextBaseline(display, "km/h", 396, 202);
+            if (car.clock_set_mode != ClockSetMode::NONE) {
+                drawClockSetBanner(display, car.clock_set_mode);
+            } else {
+                drawOdometerRoller(display, car.odometer_km, car.odo_tenths);
+            }
+        }
 
         drawGearCircle(display, 638, 76, 'F', car.gear == 'F');
         drawGearCircle(display, 690, 76, 'N', car.gear == 'N');

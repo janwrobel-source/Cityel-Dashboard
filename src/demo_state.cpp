@@ -7,6 +7,7 @@
 #include "pins.h"
 #include "rtc_clock.h"
 #include "sound_clicks.h"
+#include "user_settings.h"
 
 namespace {
 
@@ -74,6 +75,7 @@ void applyDemoPreset(CityElState &car) {
     car.clock_hour          = 14;
     car.clock_min           = 32;
     car.clock_set_mode      = ClockSetMode::NONE;
+    car.settings_mode       = SettingsMode::NONE;
     car.rtc_battery_low     = false;
     car.power_off           = false;
     demo_active             = true;
@@ -111,9 +113,19 @@ bool update(CityElState &car) {
         if (exit_stable_pressed) {
             exit_pressed_ms = now;
             exit_hold_handled = false;
-        } else if (demo_active && !exit_hold_handled) {
-            stepDemoValues(car);
-            return true;
+        } else if (!exit_hold_handled) {
+            if (demo_active) {
+                stepDemoValues(car);
+                return true;
+            }
+            if (car.settings_mode != SettingsMode::NONE ||
+                car.clock_set_mode != ClockSetMode::NONE) {
+                if (car.settings_mode != SettingsMode::NONE) {
+                    CityElSettings::close(car);
+                }
+                car.clock_set_mode = ClockSetMode::NONE;
+                return true;
+            }
         }
     }
 
@@ -130,6 +142,7 @@ bool update(CityElState &car) {
             car = CityElState{};
             CityElRTC::restoreClock(car);
             CityElOdometer::syncToState(car);
+            CityElSettings::syncToState(car);
             CityElHarness::syncToState(car);
             Serial.println("[DEMO] Exited bench demo mode -> Restored live vehicle telemetry");
         }

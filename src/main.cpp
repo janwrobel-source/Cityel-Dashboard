@@ -15,6 +15,7 @@
 #include "pins.h"
 #include "rtc_clock.h"
 #include "sound_clicks.h"
+#include "user_settings.h"
 
 DashboardDisplay display(
     GxEPD2_579_GDEY0579T93(EPD_CS_PIN, EPD_DC_PIN, EPD_RST_PIN, EPD_BUSY_PIN)
@@ -103,8 +104,9 @@ void checkHardwarePowerLoss(CityElState &state) {
             state.power_off = true;
             CityElFrontLight::update(state);
 
-            // 2. Flush any unsaved odometer tenths to FRAM / NVS while rail voltage is still high
+            // 2. Flush any unsaved odometer tenths & fallback settings to FRAM / NVS while rail voltage is still high
             CityElOdometer::flush();
+            CityElSettings::flush();
 
             // 3. Start random power-down sound (#9 or #13) concurrently with E-Paper refresh if uptime >= threshold
             if (ENABLE_POWER_DOWN_SOUND && (millis() >= POWER_DOWN_SOUND_MIN_UPTIME_MS)) {
@@ -172,9 +174,7 @@ void setup() {
     }
     CityElHarness::begin(car);
     CityElAudio::begin(AUDIO_CLICK_VOLUME);
-    if (ENABLE_BLINKER_SOUND_BUTTON) {
-        pinMode(BTN_MENU_PIN, INPUT_PULLUP);
-    }
+    CityElSettings::begin(car);
     CityElBMS::begin();
     CityElDemo::begin(car, false);
 
@@ -200,6 +200,7 @@ void setup() {
 void loop() {
     static bool prev_power_off = false;
     static bool prev_demo_active = false;
+    static SettingsMode prev_settings_mode = SettingsMode::NONE;
     static uint16_t partial_redraw_count = 0;
 
     checkHardwarePowerLoss(car);
@@ -221,8 +222,8 @@ void loop() {
 
     // --- 2. LIVE VEHICLE TELEMETRY (Suspended while Bench Demo is active) ---
     if (!demo_now) {
-        if (ENABLE_BLINKER_SOUND_BUTTON && CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
-            CityElAudio::toggleBlinkerSound();
+        if (CityElSettings::update(car)) {
+            needs_redraw = true;
         }
         if (CityElRTC::update(car)) {
             needs_redraw = true;
@@ -242,6 +243,16 @@ void loop() {
         }
         if (CityElHarness::update(car)) {
             needs_redraw = true;
+        }
+    }
+
+    if (car.settings_mode != prev_settings_mode) {
+        bool closing_modal = (prev_settings_mode != SettingsMode::NONE &&
+                              car.settings_mode == SettingsMode::NONE);
+        prev_settings_mode = car.settings_mode;
+        needs_redraw = true;
+        if (closing_modal) {
+            full_refresh = true;
         }
     }
 

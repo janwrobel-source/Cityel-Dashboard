@@ -67,7 +67,7 @@ constexpr int8_t   LIMIT_BATT_TEMP_C    = 50;
 constexpr int8_t   LIMIT_BMS_MOS_C      = 80;
 constexpr uint32_t JKBMS_STALE_MS       = 3000UL; // Zero current display if BMS goes silent for 3s
 
-// --- 6. Panel Front Lighting (PWM) & Audio Effects ---
+// --- 6. Panel Front Lighting (PWM), Audio Effects & User Settings ---
 enum class BlinkerSound : uint8_t {
     RELAY_CLICK = 0, // Classic mechanical relay tick/tock
     C64_BLIP    = 1  // 1987 C64 SID pulse-wave boop/beep (#3)
@@ -75,12 +75,31 @@ enum class BlinkerSound : uint8_t {
 
 constexpr uint32_t     FRONT_LIGHT_PWM_HZ            = 5000;
 constexpr uint8_t      FRONT_LIGHT_PWM_BITS          = 8;
-constexpr uint8_t      FRONT_LIGHT_DUTY_ON           = 160;   // PWM duty (0-255) when vehicle lights are on
+constexpr uint8_t      FRONT_LIGHT_DUTY_ON           = 160;   // Default PWM duty (70% level) when vehicle lights are on
 constexpr uint8_t      FRONT_LIGHT_DUTY_OFF          = 0;
+constexpr uint8_t      FRONT_LIGHT_MAX_LEVEL         = 10;    // 0..10 (0%..100% in 10% steps)
+constexpr uint8_t      DEFAULT_FRONT_LIGHT_LEVEL     = 7;     // 70% -> PWM duty 160
+constexpr uint8_t      FRONT_LIGHT_LEVEL_DUTY[FRONT_LIGHT_MAX_LEVEL + 1] = {
+    0,   //   0% (OFF)
+    12,  //  10%
+    26,  //  20%
+    44,  //  30%
+    66,  //  40%
+    94,  //  50%
+    126, //  60%
+    160, //  70% (default)
+    196, //  80%
+    226, //  90%
+    255  // 100%
+};
+
 constexpr float        AUDIO_CLICK_VOLUME            = 1.0f;  // Volume (0.0 - 1.0) for mechanical relay click
 constexpr float        AUDIO_EVENT_VOLUME            = 0.85f; // Volume (0.0 - 1.0) for C64 blip & power-down sounds
 constexpr BlinkerSound DEFAULT_BLINKER_SOUND         = BlinkerSound::RELAY_CLICK;
-constexpr bool         ENABLE_BLINKER_SOUND_BUTTON   = true;  // Tap MENU (outside demo mode) to toggle Relay <-> C64 Blip
+constexpr bool         ENABLE_BLINKER_SOUND_BUTTON   = true;  // Enable MENU settings button (Sound & LED Brightness)
+constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS      = 10000UL; // Auto-close settings popup after 10s idle
+constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR     = 0x0040;  // 16-byte SettingsRecord Slot A (odometer uses 0x0000..0x000F)
+constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR     = 0x0050;  // 16-byte SettingsRecord Slot B
 constexpr bool         ENABLE_POWER_DOWN_SOUND       = true;  // Play random shutdown sound (#9 or #13) on power-off
 constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-down sound on brief key-flicks (<30s)
 

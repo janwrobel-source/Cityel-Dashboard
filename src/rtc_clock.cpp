@@ -140,9 +140,15 @@ bool update(CityElState &car) {
     uint32_t now = millis();
     bool time_changed = false;
 
-    bool rocker_pressed = CityElButtons::pressed(BTN_CONF_PIN, 0, 0);
-    bool up_pressed     = CityElButtons::pressed(BTN_UP_PIN, 500, 120);
-    bool down_pressed   = CityElButtons::pressed(BTN_DOWN_PIN, 500, 120);
+    // Defer rocker switch inputs to Settings popup while Settings is open
+    bool rocker_pressed = false;
+    bool up_pressed     = false;
+    bool down_pressed   = false;
+    if (car.settings_mode == SettingsMode::NONE) {
+        rocker_pressed = CityElButtons::pressed(BTN_CONF_PIN, 0, 0);
+        up_pressed     = CityElButtons::pressed(BTN_UP_PIN, 500, 120);
+        down_pressed   = CityElButtons::pressed(BTN_DOWN_PIN, 500, 120);
+    }
 
     if (rocker_pressed) {
         if (car.clock_set_mode == ClockSetMode::NONE) {
