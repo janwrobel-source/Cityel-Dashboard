@@ -1,8 +1,8 @@
 # CityEl Dashboard (Option 3) — Soldering & Assembly Guide
 
-Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 2.1)** (`134.5 × 104.0 mm`, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
+Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 3 — Direct CityEl MATE-N-LOK Harness Edition)** (`184.0 × 94.26 mm`, 100% within [`board_shape.dxf`](../../board_shape.dxf) height & top-chamfer limits, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
 
-> **Board Reference Orientation:** Throughout this guide, **"Top"** means the long edge with the row of screw terminals (`J1`, `J3`, `J4`, `J5`) at the top, looking at the **Front (component) side** of the PCB (`J1` at top-left, `J5` at top-right, `J9` at lower-left, `J10` at bottom-left, `J11` at bottom-right, `J8` at middle-right).
+> **Board Reference Orientation:** Throughout this guide, **"Top"** means the chamfered top edge carrying the two soldered-in CityEl Universal MATE-N-LOK sockets (`J3` 15-pin + `J4` 6-pin), looking at the **Front (component) side** of the PCB (`MP1584`/`M1`/`C8`/`C9`/`J9` on the left wing, `J10` + `J8` + `J11` along the bottom edge, `M5` + `TTL-RS485` on the right wing).
 
 ---
 
@@ -92,29 +92,35 @@ You have **2× 40-pin** 2.54 mm female header strips (`DS1002-01-1X40V13`). Cutt
 
 ---
 
-### Stage 6 — Shrouded 2×10 IDC Header (`J2`) & MOSFET (`Q1`)
+### Stage 6 — Shrouded 2×10 IDC Header (`J2`), Jumper (`JP1`) & MOSFET (`Q1`)
 
-| Ref | Part | Orientation (Front View, `J1`–`J5` at Top) |
+| Ref | Part | Orientation (Front View, `J3`/`J4` at Top) |
 |---|---|---|
 | `J2` | **T821-1-20-S1** (2×10 shrouded IDC) | **Keying notch faces LEFT** (odd pins `1, 3..19` on left: `IO8` top-left → `3V3` bottom-left; matches back silkscreen!) |
-| `Q1` | **IRLZ44N** (TO-220 N-MOSFET) | **Metal heatsink tab faces UP** (toward top edge `J4`/`J5`; left-to-right pins: `Gate`, `Drain`, `Source`) |
+| `JP1` | **1×02 2.54 mm male header** *(break 2 pins from `ZL202-80G`)* | **Close** with a 2.54 mm shunt jumper (or wire bridge) for stock CityEl Hall speedometer (`J3-3` + `J3-13` `GND`); leave **OPEN** for isolated 2-wire FarDriver `SIF` (`J3-3` + `J3-6` `SGND`). |
+| `Q1` | **IRLZ44N** (TO-220 N-MOSFET) | **Metal heatsink tab faces UP** (toward `U3`; left-to-right pins: `Gate`, `Drain`, `Source`) |
 
 ---
 
-### Stage 7 — 5.08 mm Screw Terminals (`J1`, `J3`, `J4`, `J5`, `J8`, `J9`, `J10`, `J11`)
+### Stage 7 — CityEl Universal MATE-N-LOK Sockets (`J3`, `J4`) & Auxiliary Screw Terminals (`J8`–`J11`)
 
-You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`5× MKDSN2.5/3-5.08`** (3-pin) = **31 poles total**. Slide the interlocking dovetails together **before** inserting into the PCB:
+#### 7A. Native CityEl Harness Headers (`J3` 15-Pin & `J4` 6-Pin — CHECK PIN-1 CORNER!)
+Both headers include the optional `1.80 mm` polarizing hole, so **either** standard TE headers (`350434-1` / `350431-1`) **or** polarized TE headers (`641975-1` / `641970-1`) drop right in:
+
+| Ref | TE Part Number | Mates With | Pin-1 & Latch Orientation (Front View, `J3`/`J4` at Top) |
+|---|---|---|---|
+| **`J3`** | **`350434-1`** / `350714-1` / `641975-1` (`3×5`, `6.35 mm`) | CityEl `J3` 15-pin plug (`350736-1`) | **Pin 1 = BOTTOM-RIGHT** (square pad + thick silkscreen corner bracket; latches on **LEFT** & **RIGHT** short ends; D-shaped cavities `1` & `2` at bottom-right and middle-right) |
+| **`J4`** | **`350431-1`** / `350711-1` / `641970-1` (`2×3`, `6.35 mm`) | CityEl `J4` 6-pin plug (`350715-1`) | **Pin 1 = TOP-RIGHT** (square pad + thick silkscreen corner bracket; latches on **TOP** & **BOTTOM** edges; D-shaped cavities `1` & `2` at top-right and top-middle) |
+
+#### 7B. Auxiliary 5.08 mm Screw Terminals (`J8`, `J9`, `J10`, `J11` — 13 Poles Total)
+You need **`5× MKDSN2.5/2-5.08`** (2-pin) and **`1× MKDSN2.5/3-5.08`** (3-pin) = **13 poles total**. Slide interlocking 2-pin blocks together **before** inserting into the PCB:
 
 | Ref | Poles | Interlock Combination | Wire Entry Direction |
 |---|---:|---|---|
-| `J1` (`12V_IN`) | 2 | `1× 2-pin` | Faces **TOP** (outward edge) |
-| `J3` (`HARNESS_12V`) | 8 | `3-pin + 3-pin + 2-pin` | Faces **TOP** (outward edge) |
-| `J4` (`FAN_HEAT_IN`) | 5 | `3-pin + 2-pin` | Faces **TOP** (outward edge) |
-| `J5` (`SIF_OR_HALL_IN`) | 3 | `1× 3-pin` | Faces **TOP** (outward edge) |
-| `J8` (`FRONTLIGHT_2x3V`) | 4 | `2-pin + 2-pin` | Faces **RIGHT** (outward edge) |
-| `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **TOP** (or outward as preferred — check wire routing) |
-| `J10` (`FARD_UART_ISO`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward edge) |
-| `J11` (`JKBMS_RS485_ISO`) | 3 | `1× 3-pin` | Faces **BOTTOM** (outward edge) |
+| `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **LEFT** (outward left edge) |
+| `J10` (`FARD_UART_ISO`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward bottom edge) |
+| `J8` (`FRONTLIGHT_2x3V`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward bottom edge) |
+| `J11` (`JKBMS_RS485_ISO`) | 3 | `1× 3-pin` | Faces **BOTTOM** (outward bottom edge) |
 
 ---
 
@@ -144,8 +150,8 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`5× MKDSN2.5/3-5.08`** (3-pin)
 ### 2. `M2` — DS3231 (ZS-042) I2C RTC *(CR2032 MODIFICATION)*
 1. **If using a standard non-rechargeable CR2032 coin cell:** Desolder and remove either the tiny **orange glass diode** or the adjacent **`201` (`200 Ω`) charging resistor** right next to the `VCC` pin on the ZS-042 board (see [`ds3231_cr2032_mod.jpg`](ds3231_cr2032_mod.jpg)). *(Leave the nearby power LED and `102` resistor alone — or optionally remove the power LED if you want to save ~2 mA.)*
    ![DS3231 ZS-042 CR2032 modification](ds3231_cr2032_mod.jpg)
-2. Check pin alignment with `M2` socket (top → bottom): `1=32K`, `2=SQW`, `3=SCL`, `4=SDA`, `5=VCC`, `6=GND`.
-   - You can either plug the factory right-angle header directly into `M2` (module sits flat over the `M2 DS3231 ZS-042` outline) or swap it for a straight 1×6 male header if you prefer vertical mounting.
+2. Check pin alignment with `M2` socket (Left → Right along the top of the vertical `M2 DS3231 ZS-042` box): `1=32K`, `2=SQW`, `3=SCL`, `4=SDA`, `5=VCC`, `6=GND`.
+   - Plug the factory right-angle header directly into `M2` so the `ZS-042` board lies flat downward inside the `22 × 38 mm` silkscreen rectangle (between `MH3` and `MH2`), or swap for a straight `1×6` male header if vertical mounting is preferred.
 3. Insert a fresh CR2032 battery (observe `+` up).
 
 ### 3. `M3` + `M4` + `M9` — Blue PCF8575 16-bit I2C Expander
@@ -198,18 +204,18 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`5× MKDSN2.5/3-5.08`** (3-pin)
 
 ## 5. Staged Power-On & Bring-Up Checklist
 
-### Step A — Cold Continuity Checks (No Power, No Modules Installed)
-- [ ] `J1.1 (12V_RAW)` to `J1.2 (GND)` — NOT shorted (> 10 kΩ)
+### Step A — Cold Continuity Checks (No Power, No Modules Installed, `JP1` Open)
+- [ ] `J3-14 (+12V)` to `J3-13 (GND)` — NOT shorted (> 10 kΩ)
 - [ ] `J9.1 (+5V)` to `J9.2 (GND)` — NOT shorted
 - [ ] `J2.13 (+3V3)` to `J2.14 (GND)` — NOT shorted
-- [ ] `J5.3 (SGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms SIF galvanic isolation)*
-- [ ] `J10.4 (IGND)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms FarDriver UART galvanic isolation)*
-- [ ] `J11.3 (A+)` / `J11.1 (SHLD)` to `J1.2 (GND)` — **Open circuit (∞ Ω)** *(confirms JK-BMS RS485 galvanic isolation)*
+- [ ] `J3-6 (SGND)` to `J3-13 (GND)` (with `JP1` open) — **Open circuit (∞ Ω)** *(confirms SIF galvanic isolation)*
+- [ ] `J10.4 (IGND)` to `J3-13 (GND)` — **Open circuit (∞ Ω)** *(confirms FarDriver UART galvanic isolation)*
+- [ ] `J11.3 (A+)` / `J11.1 (SHLD)` to `J3-13 (GND)` — **Open circuit (∞ Ω)** *(confirms JK-BMS RS485 galvanic isolation)*
 
 ### Step B — Power Stage Test (`M1` Installed ONLY, All Other Modules & CrowPanel Unplugged)
-1. Apply **12.0 V** (current-limited to ~300–500 mA if using a bench supply) to **`J1`** (`+12V` / `GND`).
-2. Measure voltages relative to `J1.2 (GND)`:
-   - [ ] `12V_PROT` (at `J5.1`): **`~11.6–11.7 V`**
+1. Apply **12.0 V** (current-limited to ~300–500 mA if using a bench supply) to **`J3-14 (+12V)`** and **`J3-13 (GND)`**.
+2. Measure voltages relative to `J3-13 (GND)`:
+   - [ ] `12V_PROT` (at `D2` cathode / `M1` pin 1): **`~11.6–11.7 V`**
    - [ ] `+5V_BUCK` (at `M1` pin 3): **`~5.20 V`**
    - [ ] `+5V` (at `J9.1`): **`~4.85 V`**
    - [ ] `SCAP_TOP` (at `C8` `+` lead): climbs smoothly over ~30 s to **`~5.15–5.20 V`**
@@ -218,21 +224,48 @@ You have **`8× MKDSN2.5/2-5.08`** (2-pin) and **`5× MKDSN2.5/3-5.08`** (3-pin)
 3. Disconnect 12 V and wait for `C8`/`C9` to discharge (or discharge through a `100 Ω` resistor across `J9`).
 
 ### Step C — Full System Smoke Test
-1. Plug in `M2` (DS3231), `M3`/`M4`/`M9` (PCF8575), `M5` (MAX98357A), `M6` (TTL-RS485), `M7` (ADuM1201), `M8` (FRAM).
+1. Plug in `M2` (DS3231), `M3`/`M4`/`M9` (PCF8575), `M5` (MAX98357A), `M6`+`M11` (TTL-RS485), `M7`+`M10` (ADuM1201), `M8` (FRAM).
 2. Connect CrowPanel via `J2` (IDC ribbon) + `J9` (USB-C 5 V cable).
-3. Apply 12 V to `J1` and watch the serial monitor (`115200 baud`):
+3. Apply 12 V to `J3-14` / `GND` to `J3-13` and watch the serial monitor (`115200 baud`):
    - [ ] `[RTC]` DS3231 detected at `0x68`
    - [ ] `[ODO]` I2C FRAM detected at `0x50`
-   - [ ] `[HARNESS]` PCF8575 detected at `0x20`
+   - [ ] `[IO]` PCF8575 detected at `0x20`
    - [ ] `[SIF]` or `[HALL]` initialized on GPIO 15
-4. Test **power-loss hibernation:** Unplug 12 V from `J1` — the frontlight should cut immediately, the odometer should flush to FRAM, and the E-Paper should draw the Power-Off screen using supercapacitor energy!
+4. Test **power-loss hibernation:** Disconnect 12 V from `J3-14` — the frontlight should cut immediately, the odometer should flush to FRAM, and the E-Paper should draw the Power-Off screen using supercapacitor energy!
 
 ---
 
-## 6. Vehicle Wiring Notes (`J5` — FarDriver SIF vs. 3-Wire Hall Sensor)
+## 6. CityEl Harness Connector Pinout (`J3` 15-Pin & `J4` 6-Pin)
 
-- **Option A — 2-Wire FarDriver SIF:** Leave `J5.1 (+12V)` empty; wire FarDriver SIF signal to `J5.2 (SIF)` and FarDriver SIF return to `J5.3 (SGND)`. Full galvanic isolation is preserved.
-- **Option B — Stock 3-Wire 12 V Hall Speedometer:**
-  - Connect Hall sensor power → `J5.1 (+12V)`, signal → `J5.2 (SIF)`, Hall ground → `J5.3 (SGND)`.
-  - Add a short (~10 mm) wire jumper between **`J5.3 (SGND)`** and **`J4.5 (GND)`** right next to it to close the 12 V return path.
-  - Set `SPEED_SOURCE = SpeedSource::HALL_SENSOR` in [`src/config.h`](../../src/config.h) (or build with `-DSPEED_SOURCE_HALL`) and calibrate `HALL_WHEEL_CIRCUMFERENCE_MM` / `HALL_PULSES_PER_REV`.
+Both original CityEl instrument-cluster plugs snap directly into `J3` (`350736-1` → `350434-1`) and `J4` (`350715-1` → `350431-1`). To bring the two switch signals that were not on the stock instrument PCB into `J3`, crimp a TE **`350550-1`** female socket contact onto each wire and snap them into the empty `J3-2` and `J3-4` cavities:
+
+### `J3` — 15-Pin Universal MATE-N-LOK (`3×5` Matrix)
+| Pin | Stock CityEl Wire | Dashboard Signal | Notes |
+|---:|---|---|---|
+| **1** | `RT` (36 V constant F5) | *NC (isolated)* | Left open so dashboard draws 0 mA when ignition is OFF |
+| **2** | *(Empty in stock harness)* | **`LOW_BEAM` (`P03`)** | **Add wire from `J22-2` (`GE`, +12 V active)** using TE `350550-1` socket contact |
+| **3** | `HR` (Wheel speed pulse) | **`SPEED / SIF` (`IO15`)** | Stock 0–12 V Hall speedometer pulse **or** FarDriver `SIF` |
+| **4** | *(Empty in stock harness)* | **`FAN_2` (`P11`)** | **Add wire from `S3-11` (`BL-GE`, 0 V active-LOW)** using TE `350550-1` socket contact |
+| **5** | `LI-WS` (0–2 V cap meter) | *NC (isolated)* | Unused (replaced by JK-BMS RS485 telemetry on `J11`) |
+| **6** | *(Empty in stock harness)* | **`SGND` (`SIF` iso return)** | Optional isolated return for 2-wire FarDriver `SIF` (leave `JP1` open); unused for stock Hall sensor (close `JP1`) |
+| **7** | `GN-SW` | **`TURN_RIGHT` (`P01`)** | +12 V active |
+| **8** | `SW-RT` | **`HAZARD` (`P07`)** | +12 V active |
+| **9** | `WS` | **`HIGH_BEAM` (`P04`)** | +12 V active |
+| **10** | `BR-RT` | **`FAN_1` (`P10`)** | 0 V active-LOW (`D6` blocks 36 V off-state) |
+| **11** | `R-WS` / `GR-WS` | **`HEAT_2` (`P13`)** | +36 V active (`R22 = 10 kΩ`) |
+| **12** | `GN-WS` | **`HEAT_1` (`P12`)** | +36 V active (`R21 = 10 kΩ`) |
+| **13** | `SW` | **`GND` (`0 V`)** | Main dashboard 0 V ground |
+| **14** | `GN` (Fuse F2) | **`+12V` (`12V_RAW`)** | Switched +12 V ignition power input (feeds `F1` → `M1` buck + `PWR_LOSS_N`) |
+| **15** | `GR` | **`PARKING_LT` (`P02`)** | +12 V instrument illumination / parking lights |
+
+### `J4` — 6-Pin Universal MATE-N-LOK (`2×3` Matrix)
+| Pin | Stock CityEl Wire | Dashboard Signal | Notes |
+|---:|---|---|---|
+| **1** | `SW-WS` | **`TURN_LEFT` (`P00`)** | +12 V active |
+| **2** | `GE-BR` | **`BRAKE_FLUID` (`P06`)** | +12 V active (low brake fluid warning) |
+| **3** | `RT-WS` | **`HANDBRAKE` (`P05`)** | +12 V active |
+| **4–6** | `NC`, `LI-WS`, `BL-WS` | *NC (isolated)* | Unused legacy capacity/charger indicator lamps |
+
+### Speedometer Mode Selection (`JP1` Jumper Next to `U4`)
+- **Stock CityEl Hall Speedometer (via `J3-3`):** Install a 2.54 mm jumper cap (or wire bridge) across **`JP1`** (`HALL:JMP`) so optocoupler `U4` uses `J3-13 (GND)` as its return path, and set `SPEED_SOURCE = SpeedSource::HALL_SENSOR` in [`src/config.h`](../../src/config.h).
+- **2-Wire FarDriver SIF (Galvanically Isolated):** Leave **`JP1` OPEN** (`SIF:OPEN`), feed FarDriver `SIF` into `J3-3` and FarDriver `SGND` into `J3-6`, and keep `SPEED_SOURCE = SpeedSource::FARDRIVER_SIF`.
