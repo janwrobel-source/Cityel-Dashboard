@@ -1,8 +1,8 @@
 # CityEl Dashboard (Option 3) — Soldering & Assembly Guide
 
-Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 3 — Direct CityEl MATE-N-LOK Harness Edition)** (`184.0 × 94.26 mm`, 100% within [`board_shape.dxf`](../../board_shape.dxf) height & top-chamfer limits, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
+Step-by-step manual assembly, soldering, module preparation, and staged bring-up guide for the **CityEl Dashboard Option 3 Carrier PCB (Rev 3 — Direct CityEl MATE-N-LOK Harness Edition)** (`199.82 × 94.26 mm`, 100% within [`board_shape.dxf`](../../board_shape.dxf) height & top-chamfer limits and right-shifted so `0 mm` overhangs left of the mounting holes, leaving all CrowPanel switches reachable without unmounting the PCB, 2-layer THT, [`cityel_dashboard_modules.kicad_pcb`](cityel_dashboard_modules.kicad_pcb)).
 
-> **Board Reference Orientation:** Throughout this guide, **"Top"** means the chamfered top edge carrying the two soldered-in CityEl Universal MATE-N-LOK sockets (`J3` 15-pin + `J4` 6-pin), looking at the **Front (component) side** of the PCB (`MP1584`/`M1`/`C8`/`C9`/`J9` on the left wing, `J10` + `J8` + `J11` along the bottom edge, `M5` + `TTL-RS485` on the right wing).
+> **Board Reference Orientation:** Throughout this guide, **"Top"** means the top edge carrying the two soldered-in CityEl Universal MATE-N-LOK sockets (`J3` 15-pin + `J4` 6-pin), looking at the **Front (component/module) side** of the PCB (`F1`/`D1`/`D2`/`ADuM1201` near the left mounting holes, `J10` + `J8` + `J11` + `J9` along the bottom edge, and `M5` + `TTL-RS485` + `MP1584`/`M1` + `C8`/`C9` filling the right wing).
 
 ---
 
@@ -117,7 +117,7 @@ You need **`5× MKDSN2.5/2-5.08`** (2-pin) and **`1× MKDSN2.5/3-5.08`** (3-pin)
 
 | Ref | Poles | Interlock Combination | Wire Entry Direction |
 |---|---:|---|---|
-| `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **LEFT** (outward left edge) |
+| `J9` (`USB_5V_OUT`) | 2 | `1× 2-pin` | Faces **BOTTOM** (outward bottom edge, right of `J11`) |
 | `J10` (`FARD_UART_ISO`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward bottom edge) |
 | `J8` (`FRONTLIGHT_2x3V`) | 4 | `2-pin + 2-pin` | Faces **BOTTOM** (outward bottom edge) |
 | `J11` (`JKBMS_RS485_ISO`) | 3 | `1× 3-pin` | Faces **BOTTOM** (outward bottom edge) |
@@ -127,10 +127,10 @@ You need **`5× MKDSN2.5/2-5.08`** (2-pin) and **`1× MKDSN2.5/3-5.08`** (3-pin)
 ### Stage 8 — Supercapacitors (`C8`, `C9`) *(CHECK POLARITY!)*
 
 - **Part:** 2× `HV1020-2R7505-R` (`5 F 2.7 V`, radial Ø10 × 31.5 mm, 5.0 mm pitch).
-- **Polarity (Front View):**
+- **Polarity (Front View, outer right wing — `C8` upper, `C9` lower):**
   - `C8`: **`+` (longer lead) LEFT** (`SCAP_TOP`), **`-` (stripe) RIGHT** (`SCAP_MID`)
   - `C9`: **`+` (longer lead) LEFT** (`SCAP_MID`), **`-` (stripe) RIGHT** (`GND`)
-- **Enclosure height note:** These capacitors are `31.5 mm` tall when mounted upright. If your 3D-printed enclosure is shallower, you can gently bend their leads 90° so they lie flat over the empty board area — just ensure the exposed leads don't touch nearby pads or mounting hole `MH1`.
+- **Enclosure height note:** These capacitors are `31.5 mm` tall when mounted upright. If your 3D-printed enclosure is shallower, you can gently bend their leads 90° so they lie flat toward the outer right wing — just ensure the exposed leads don't touch nearby pads.
 
 ---
 
@@ -143,7 +143,7 @@ You need **`5× MKDSN2.5/2-5.08`** (2-pin) and **`1× MKDSN2.5/3-5.08`** (3-pin)
 2. Turn the tiny brass trimpot slowly until the output reads **`5.20 V`** (`±0.05 V`).
    - *Why `5.20 V`?* Schottky diode `D3` drops `~0.35 V` under load, placing the CrowPanel `+5V` rail at **`~4.85 V`** and charging the two series 2.7 V supercaps to **`2.60 V/cell`** (safely under their `2.70 V` max rating).
 3. Put a tiny dab of nail polish or hot glue on the trimpot screw so vehicle vibration cannot drift it.
-4. **Mount flat & wire outside the outline:** The `17 × 22 mm` **`MP1584 BUCK`** silkscreen box in the upper-left corner is completely pad-free and via-free, while the 4 connection points **`M1`** (Left → Right: **`1=IN+`**, **`2=IN-`**, **`3=OUT+`**, **`4=OUT-`**, labeled on both front and back silkscreen) sit **outside and directly below** the box:
+4. **Mount flat & wire outside the outline:** The `17 × 22 mm` **`MP1584 BUCK`** silkscreen box in the right wing (immediately right of `TTL-RS485 V1`) is completely pad-free and via-free, while the 4 connection points **`M1`** (Left → Right: **`1=IN+`**, **`2=IN-`**, **`3=OUT+`**, **`4=OUT-`**, labeled on both front and back silkscreen) sit **outside and directly below** the box:
    - **Option A — Unpluggable 4-pin pigtail (recommended):** Solder the 4-pin female socket into `M1`, solder four short (`~20 mm`) 20–22 AWG insulated wires from a `1×4` male header to the `MP1584EN` corner pads, stick the `MP1584EN` flat onto the empty `MP1584 BUCK` rectangle with double-sided foam tape, and plug the 4-pin connector into `M1`.
    - **Option B — Direct wire solder (lowest profile):** Leave the `M1` female socket off during Stage 5, foam-tape the `MP1584EN` flat inside the `MP1584 BUCK` box, and solder four short 20–22 AWG wires directly from the `MP1584EN` corner pads into the four `M1` through-holes below it (double-check `IN+`/`OUT+` polarity before powering up!).
 
