@@ -7,7 +7,7 @@
 namespace {
 
 bool pwm_ready = false;
-uint8_t last_applied_duty = FRONT_LIGHT_DUTY_OFF;
+uint16_t last_applied_duty = FRONT_LIGHT_DUTY_OFF;
 bool state_initialized = false;
 
 }
@@ -33,14 +33,14 @@ void update(const CityElState &car) {
     uint8_t level = (car.frontlight_level <= FRONT_LIGHT_MAX_LEVEL)
                   ? car.frontlight_level
                   : DEFAULT_FRONT_LIGHT_LEVEL;
-    uint8_t configured_duty = FRONT_LIGHT_LEVEL_DUTY[level];
+    uint16_t configured_duty = FRONT_LIGHT_LEVEL_DUTY[level];
 
     // Illuminate LEDs live while adjusting brightness so the user sees exact level even if headlights are off
     bool preview_active = (car.settings_mode == SettingsMode::BRIGHTNESS);
     bool vehicle_lights_on = (car.parking_lights || car.low_beam || car.high_beam);
-    uint8_t target_duty = (!car.power_off && (preview_active || vehicle_lights_on))
-                        ? configured_duty
-                        : FRONT_LIGHT_DUTY_OFF;
+    uint16_t target_duty = (!car.power_off && (preview_active || vehicle_lights_on))
+                         ? configured_duty
+                         : FRONT_LIGHT_DUTY_OFF;
 
     if (!state_initialized || target_duty != last_applied_duty) {
         last_applied_duty = target_duty;

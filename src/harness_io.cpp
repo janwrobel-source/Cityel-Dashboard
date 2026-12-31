@@ -173,7 +173,7 @@ bool update(CityElState &car) {
         return false;
     }
 
-    if (now - last_poll_ms < 15) return false;
+    if (now - last_poll_ms < 5) return false;
     last_poll_ms = now;
 
     // Periodically re-assert 0xFFFF input latches on PCF8575 so an EMI glitch can never stick a pin low
@@ -198,7 +198,7 @@ bool update(CityElState &car) {
         last_raw_read = raw;
     }
 
-    if ((now - last_bounce_ms) < 25 || raw == stable_state) {
+    if ((now - last_bounce_ms) < 15 || raw == stable_state) {
         return false;
     }
 

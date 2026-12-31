@@ -12,7 +12,9 @@ enum class ClockSetMode : uint8_t {
 enum class SettingsMode : uint8_t {
     NONE = 0,
     BLINKER_SOUND = 1,
-    BRIGHTNESS = 2
+    SOUND_VOLUME = 2,
+    BRIGHTNESS = 3,
+    ODOMETER = 4
 };
 
 struct CityElState {
@@ -40,7 +42,11 @@ struct CityElState {
     ClockSetMode clock_set_mode      = ClockSetMode::NONE;
     SettingsMode settings_mode       = SettingsMode::NONE;
     BlinkerSound blinker_sound       = DEFAULT_BLINKER_SOUND;
+    uint8_t      sound_volume_level  = DEFAULT_SOUND_VOLUME_LEVEL;
     uint8_t      frontlight_level    = DEFAULT_FRONT_LIGHT_LEVEL;
+    bool         odo_edit_active     = false;
+    uint8_t      odo_edit_digit      = 0; // 0..5 = whole km digits (100000..1), 6 = tenths (0.1 km)
+    uint32_t     odo_edit_tenths     = 0; // 0 .. 9,999,999 (000000.0 .. 999999.9 km)
     bool         rtc_battery_low     = false; // DS3231 Oscillator Stop Flag (OSF) latched -> coin cell dead/missing
     bool         power_off           = false;
 

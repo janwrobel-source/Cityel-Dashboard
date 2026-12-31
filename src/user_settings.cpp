@@ -1,6 +1,7 @@
 #include "user_settings.h"
 #include "button_input.h"
 #include "config.h"
+#include "odometer.h"
 #include "pins.h"
 #include "sound_clicks.h"
 
@@ -13,15 +14,28 @@
 
 namespace {
 
-constexpr uint16_t SETTINGS_MAGIC   = 0xCE51U; // "CityEl Settings v1"
-constexpr uint8_t  SETTINGS_VERSION = 1U;
+constexpr uint16_t SETTINGS_MAGIC      = 0xCE51U; // "CityEl Settings"
+constexpr uint8_t  SETTINGS_VERSION_V1 = 1U;      // Sound + 10-step Brightness
+constexpr uint8_t  SETTINGS_VERSION_V2 = 2U;      // Sound + 10-step Brightness + Volume
+constexpr uint8_t  SETTINGS_VERSION    = 3U;      // Sound + 20-step Granular Brightness + Volume
+constexpr uint32_t ODO_EDIT_TIMEOUT_MS = 30000UL; // 30s idle timeout while actively editing odometer digits
+constexpr uint32_t ODO_DIGIT_WEIGHT[7] = {
+    1000000UL, // digit 0: 100,000 km
+    100000UL,  // digit 1:  10,000 km
+    10000UL,   // digit 2:   1,000 km
+    1000UL,    // digit 3:     100 km
+    100UL,     // digit 4:      10 km
+    10UL,      // digit 5:       1 km
+    1UL        // digit 6:     0.1 km
+};
 
 struct SettingsRecord {
     uint16_t magic;
     uint8_t  version;
     uint8_t  blinker_sound;
     uint8_t  frontlight_level;
-    uint8_t  reserved[3];
+    uint8_t  sound_volume_level;
+    uint8_t  reserved[2];
     uint32_t sequence;
     uint32_t crc;
 };
@@ -37,6 +51,7 @@ bool nvs_dirty = false;
 Preferences settings_prefs;
 
 BlinkerSound saved_blinker_sound = DEFAULT_BLINKER_SOUND;
+uint8_t saved_sound_volume_level = DEFAULT_SOUND_VOLUME_LEVEL;
 uint8_t saved_frontlight_level   = DEFAULT_FRONT_LIGHT_LEVEL;
 uint32_t current_sequence        = 0;
 uint32_t last_menu_activity_ms   = 0;
@@ -52,7 +67,7 @@ uint32_t calcRecordCrc(const SettingsRecord &rec) {
 
 bool isValidRecord(const SettingsRecord &rec) {
     return (rec.magic == SETTINGS_MAGIC) &&
-           (rec.version == SETTINGS_VERSION) &&
+           (rec.version >= SETTINGS_VERSION_V1 && rec.version <= SETTINGS_VERSION) &&
            (rec.crc != 0) &&
            (rec.crc == calcRecordCrc(rec));
 }
@@ -63,18 +78,41 @@ BlinkerSound sanitizeBlinkerSound(uint8_t raw) {
          : BlinkerSound::RELAY_CLICK;
 }
 
+uint8_t sanitizeVolumeLevel(uint8_t raw) {
+    return (raw <= SOUND_VOLUME_MAX_LEVEL) ? raw : DEFAULT_SOUND_VOLUME_LEVEL;
+}
+
+uint8_t extractVolumeLevel(const SettingsRecord &rec) {
+    if (rec.version < SETTINGS_VERSION_V2) {
+        return DEFAULT_SOUND_VOLUME_LEVEL;
+    }
+    return sanitizeVolumeLevel(rec.sound_volume_level);
+}
+
 uint8_t sanitizeBrightnessLevel(uint8_t raw) {
     return (raw <= FRONT_LIGHT_MAX_LEVEL) ? raw : DEFAULT_FRONT_LIGHT_LEVEL;
 }
 
-SettingsRecord buildRecord(BlinkerSound sound, uint8_t level, uint32_t seq) {
+uint8_t extractBrightnessLevel(const SettingsRecord &rec) {
+    if (rec.version < SETTINGS_VERSION) {
+        // Map legacy 0..10 brightness steps to closest PWM duties on the 0..20 curve
+        constexpr uint8_t V2_TO_V3_MAP[11] = {
+            0, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20
+        };
+        return (rec.frontlight_level <= 10) ? V2_TO_V3_MAP[rec.frontlight_level] : DEFAULT_FRONT_LIGHT_LEVEL;
+    }
+    return sanitizeBrightnessLevel(rec.frontlight_level);
+}
+
+SettingsRecord buildRecord(BlinkerSound sound, uint8_t volume_level, uint8_t light_level, uint32_t seq) {
     SettingsRecord rec = {};
-    rec.magic            = SETTINGS_MAGIC;
-    rec.version          = SETTINGS_VERSION;
-    rec.blinker_sound    = static_cast<uint8_t>(sound);
-    rec.frontlight_level = sanitizeBrightnessLevel(level);
-    rec.sequence         = seq;
-    rec.crc              = calcRecordCrc(rec);
+    rec.magic              = SETTINGS_MAGIC;
+    rec.version            = SETTINGS_VERSION;
+    rec.blinker_sound      = static_cast<uint8_t>(sound);
+    rec.frontlight_level   = sanitizeBrightnessLevel(light_level);
+    rec.sound_volume_level = sanitizeVolumeLevel(volume_level);
+    rec.sequence           = seq;
+    rec.crc                = calcRecordCrc(rec);
     return rec;
 }
 
@@ -125,11 +163,15 @@ void writeRecordToStorage(const SettingsRecord &rec) {
     }
 
     if (saved_ok) {
-        Serial.printf("[CFG] Saved settings (%s): sound=%s, brightness=%u%% (seq=%lu)\n",
+        uint8_t lvl = sanitizeBrightnessLevel(rec.frontlight_level);
+        Serial.printf("[CFG] Saved settings (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u, seq=%lu)\n",
                       fram_online ? "FRAM" : "NVS",
                       rec.blinker_sound == static_cast<uint8_t>(BlinkerSound::C64_BLIP)
                           ? "C64_BLIP" : "RELAY_CLICK",
-                      static_cast<unsigned>(rec.frontlight_level * 10U),
+                      static_cast<unsigned>(rec.sound_volume_level * 10U),
+                      FRONT_LIGHT_LEVEL_LABELS[lvl],
+                      static_cast<unsigned>(lvl),
+                      static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL),
                       static_cast<unsigned long>(rec.sequence));
     }
 }
@@ -137,7 +179,8 @@ void writeRecordToStorage(const SettingsRecord &rec) {
 void persistCurrentSettings(bool immediate_even_if_nvs) {
     current_sequence++;
     if (fram_online || immediate_even_if_nvs) {
-        SettingsRecord rec = buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence);
+        SettingsRecord rec = buildRecord(
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
         writeRecordToStorage(rec);
     } else {
         // Defer flash writes until settings popup closes (or power-loss flush) to avoid NVS wear on key repeat
@@ -150,9 +193,11 @@ void persistCurrentSettings(bool immediate_even_if_nvs) {
 namespace CityElSettings {
 
 void syncToState(CityElState &car) {
-    car.blinker_sound    = saved_blinker_sound;
-    car.frontlight_level = saved_frontlight_level;
+    car.blinker_sound      = saved_blinker_sound;
+    car.sound_volume_level = saved_sound_volume_level;
+    car.frontlight_level   = saved_frontlight_level;
     CityElAudio::setBlinkerSound(saved_blinker_sound);
+    CityElAudio::setVolumeLevel(saved_sound_volume_level);
 }
 
 void begin(CityElState &car) {
@@ -181,47 +226,61 @@ void begin(CityElState &car) {
     if (validA && validB) {
         const SettingsRecord &winner =
             (static_cast<int32_t>(slotA.sequence - slotB.sequence) >= 0) ? slotA : slotB;
-        saved_blinker_sound    = sanitizeBlinkerSound(winner.blinker_sound);
-        saved_frontlight_level = sanitizeBrightnessLevel(winner.frontlight_level);
-        current_sequence       = winner.sequence;
+        saved_blinker_sound      = sanitizeBlinkerSound(winner.blinker_sound);
+        saved_sound_volume_level = extractVolumeLevel(winner);
+        saved_frontlight_level   = extractBrightnessLevel(winner);
+        current_sequence         = winner.sequence;
 
-        if (memcmp(&slotA, &slotB, sizeof(SettingsRecord)) != 0) {
-            SettingsRecord repaired = buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence);
+        if (memcmp(&slotA, &slotB, sizeof(SettingsRecord)) != 0 || winner.version != SETTINGS_VERSION) {
+            SettingsRecord repaired = buildRecord(
+                saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
             writeRecordToStorage(repaired);
         }
     } else if (validA) {
-        saved_blinker_sound    = sanitizeBlinkerSound(slotA.blinker_sound);
-        saved_frontlight_level = sanitizeBrightnessLevel(slotA.frontlight_level);
-        current_sequence       = slotA.sequence;
-        writeRecordToStorage(buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence));
+        saved_blinker_sound      = sanitizeBlinkerSound(slotA.blinker_sound);
+        saved_sound_volume_level = extractVolumeLevel(slotA);
+        saved_frontlight_level   = extractBrightnessLevel(slotA);
+        current_sequence         = slotA.sequence;
+        writeRecordToStorage(buildRecord(
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
     } else if (validB) {
-        saved_blinker_sound    = sanitizeBlinkerSound(slotB.blinker_sound);
-        saved_frontlight_level = sanitizeBrightnessLevel(slotB.frontlight_level);
-        current_sequence       = slotB.sequence;
-        writeRecordToStorage(buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence));
+        saved_blinker_sound      = sanitizeBlinkerSound(slotB.blinker_sound);
+        saved_sound_volume_level = extractVolumeLevel(slotB);
+        saved_frontlight_level   = extractBrightnessLevel(slotB);
+        current_sequence         = slotB.sequence;
+        writeRecordToStorage(buildRecord(
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
     } else {
-        saved_blinker_sound    = DEFAULT_BLINKER_SOUND;
-        saved_frontlight_level = DEFAULT_FRONT_LIGHT_LEVEL;
-        current_sequence       = 1;
-        writeRecordToStorage(buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence));
+        saved_blinker_sound      = DEFAULT_BLINKER_SOUND;
+        saved_sound_volume_level = DEFAULT_SOUND_VOLUME_LEVEL;
+        saved_frontlight_level   = DEFAULT_FRONT_LIGHT_LEVEL;
+        current_sequence         = 1;
+        writeRecordToStorage(buildRecord(
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
     }
 
     car.settings_mode = SettingsMode::NONE;
     syncToState(car);
-    Serial.printf("[CFG] Initialized (%s): sound=%s, brightness=%u%%\n",
+    Serial.printf("[CFG] Initialized (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u)\n",
                   fram_online ? "FRAM" : "NVS",
                   saved_blinker_sound == BlinkerSound::C64_BLIP ? "C64_BLIP" : "RELAY_CLICK",
-                  static_cast<unsigned>(saved_frontlight_level * 10U));
+                  static_cast<unsigned>(saved_sound_volume_level * 10U),
+                  FRONT_LIGHT_LEVEL_LABELS[saved_frontlight_level],
+                  static_cast<unsigned>(saved_frontlight_level),
+                  static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL));
 }
 
 void close(CityElState &car) {
-    car.settings_mode = SettingsMode::NONE;
+    car.settings_mode   = SettingsMode::NONE;
+    car.odo_edit_active = false;
+    car.odo_edit_digit  = 0;
     flush();
 }
 
 void flush() {
     if (!fram_online && nvs_dirty) {
-        SettingsRecord rec = buildRecord(saved_blinker_sound, saved_frontlight_level, current_sequence);
+        SettingsRecord rec = buildRecord(
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
         writeRecordToStorage(rec);
     }
 }
@@ -232,7 +291,8 @@ bool update(CityElState &car) {
     uint32_t now = millis();
     bool changed = false;
 
-    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> BRIGHTNESS -> NONE
+    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> SOUND_VOLUME -> BRIGHTNESS -> ODOMETER -> NONE
+    //    (If pressed mid-edit on ODOMETER, cancels unsaved digit edits and closes cleanly)
     if (CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
         if (car.clock_set_mode != ClockSetMode::NONE) {
             car.clock_set_mode = ClockSetMode::NONE;
@@ -242,7 +302,16 @@ bool update(CityElState &car) {
             car.settings_mode = SettingsMode::BLINKER_SOUND;
             last_menu_activity_ms = now;
         } else if (car.settings_mode == SettingsMode::BLINKER_SOUND) {
+            car.settings_mode = SettingsMode::SOUND_VOLUME;
+            last_menu_activity_ms = now;
+        } else if (car.settings_mode == SettingsMode::SOUND_VOLUME) {
             car.settings_mode = SettingsMode::BRIGHTNESS;
+            last_menu_activity_ms = now;
+        } else if (car.settings_mode == SettingsMode::BRIGHTNESS) {
+            car.settings_mode   = SettingsMode::ODOMETER;
+            car.odo_edit_active = false;
+            car.odo_edit_digit  = 0;
+            car.odo_edit_tenths = ((car.odometer_km % 1000000UL) * 10UL) + (car.odo_tenths % 10U);
             last_menu_activity_ms = now;
         } else {
             close(car);
@@ -254,13 +323,69 @@ bool update(CityElState &car) {
         return false;
     }
 
-    // 2. Auto-close settings popup after inactivity timeout
-    if (now - last_menu_activity_ms >= SETTINGS_MENU_TIMEOUT_MS) {
+    // 2. Auto-close settings popup after inactivity timeout (cancels unsaved odometer edit safely)
+    uint32_t timeout_ms = (car.settings_mode == SettingsMode::ODOMETER && car.odo_edit_active)
+                        ? ODO_EDIT_TIMEOUT_MS
+                        : SETTINGS_MENU_TIMEOUT_MS;
+    if (now - last_menu_activity_ms >= timeout_ms) {
         close(car);
         return true;
     }
 
-    // 3. CONF confirms and closes the settings popup
+    // 3. Dedicated handling for ODOMETER replacement-mileage page
+    if (car.settings_mode == SettingsMode::ODOMETER) {
+        if (!car.odo_edit_active) {
+            uint32_t live_tenths = ((car.odometer_km % 1000000UL) * 10UL) + (car.odo_tenths % 10U);
+            car.odo_edit_tenths = live_tenths;
+
+            if (CityElButtons::pressed(BTN_CONF_PIN, 0, 0)) {
+                if (car.speed_kmh == 0) {
+                    car.odo_edit_active   = true;
+                    car.odo_edit_digit    = 0;
+                    car.odo_edit_tenths   = live_tenths;
+                    last_menu_activity_ms = now;
+                    return true;
+                } else {
+                    close(car);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Cancel immediately if vehicle starts moving while editing
+        if (car.speed_kmh > 0) {
+            car.odo_edit_active = false;
+            return true;
+        }
+
+        if (CityElButtons::pressed(BTN_CONF_PIN, 0, 0)) {
+            last_menu_activity_ms = now;
+            if (car.odo_edit_digit < 6) {
+                car.odo_edit_digit++;
+            } else {
+                CityElOdometer::setTotalTenthsKm(car, car.odo_edit_tenths);
+                close(car);
+            }
+            return true;
+        }
+
+        bool up   = CityElButtons::pressed(BTN_UP_PIN, 450, 120);
+        bool down = CityElButtons::pressed(BTN_DOWN_PIN, 450, 120);
+        if (up || down) {
+            uint8_t d = (car.odo_edit_digit <= 6) ? car.odo_edit_digit : 6;
+            uint32_t weight = ODO_DIGIT_WEIGHT[d];
+            uint8_t cur_digit = static_cast<uint8_t>((car.odo_edit_tenths / weight) % 10UL);
+            uint8_t next_digit = up ? static_cast<uint8_t>((cur_digit + 1U) % 10U)
+                                    : static_cast<uint8_t>((cur_digit + 9U) % 10U);
+            car.odo_edit_tenths = car.odo_edit_tenths - (cur_digit * weight) + (next_digit * weight);
+            last_menu_activity_ms = now;
+            return true;
+        }
+        return false;
+    }
+
+    // 4. CONF confirms and closes the settings popup (for SOUND / VOLUME / BRIGHTNESS)
     if (CityElButtons::pressed(BTN_CONF_PIN, 0, 0)) {
         close(car);
         return true;
@@ -276,6 +401,30 @@ bool update(CityElState &car) {
             persistCurrentSettings(false);
             last_menu_activity_ms = now;
             changed = true;
+        }
+    } else if (car.settings_mode == SettingsMode::SOUND_VOLUME) {
+        bool up   = CityElButtons::pressed(BTN_UP_PIN, 450, 120);
+        bool down = CityElButtons::pressed(BTN_DOWN_PIN, 450, 120);
+        if (up && saved_sound_volume_level < SOUND_VOLUME_MAX_LEVEL) {
+            saved_sound_volume_level++;
+            car.sound_volume_level = saved_sound_volume_level;
+            CityElAudio::setVolumeLevel(saved_sound_volume_level);
+            CityElAudio::playBlinkerSound(true);
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        } else if (down && saved_sound_volume_level > 0) {
+            saved_sound_volume_level--;
+            car.sound_volume_level = saved_sound_volume_level;
+            CityElAudio::setVolumeLevel(saved_sound_volume_level);
+            if (saved_sound_volume_level > 0) {
+                CityElAudio::playBlinkerSound(true);
+            }
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        } else if (up || down) {
+            last_menu_activity_ms = now;
         }
     } else if (car.settings_mode == SettingsMode::BRIGHTNESS) {
         bool up   = CityElButtons::pressed(BTN_UP_PIN, 450, 120);

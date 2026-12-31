@@ -13,6 +13,9 @@ void setBlinkerSound(BlinkerSound mode);
 BlinkerSound getBlinkerSound();
 BlinkerSound toggleBlinkerSound();
 
+void setVolumeLevel(uint8_t level);
+uint8_t getVolumeLevel();
+
 void playRelayClick(bool is_tick);
 void playBlinkerSound(bool is_on);
 void updateTurnSignalClicks(const CityElState &car);

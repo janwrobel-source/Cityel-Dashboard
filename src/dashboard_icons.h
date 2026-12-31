@@ -212,4 +212,16 @@ namespace CityElIcons {
         d.drawLine(x + 21, y + 8,  x + 21, y + 15, col);
         d.drawLine(x + 21, y + 15, x + 19, y + 18, col);
     }
+
+    // 14. Muted Speaker Icon (24x24) for 0% Volume in Settings Modal
+    inline void drawSpeakerMutedIcon(Adafruit_GFX &d, int16_t x, int16_t y, uint16_t col) {
+        d.fillRect(x + 2, y + 8, 5, 8, col);
+        d.fillTriangle(x + 7, y + 8, x + 13, y + 3, x + 13, y + 20, col);
+        d.fillTriangle(x + 7, y + 15, x + 7, y + 8, x + 13, y + 20, col);
+        // Mute 'X' cross on right
+        d.drawLine(x + 16, y + 8, x + 22, y + 15, col);
+        d.drawLine(x + 17, y + 8, x + 22, y + 14, col);
+        d.drawLine(x + 22, y + 8, x + 16, y + 15, col);
+        d.drawLine(x + 21, y + 8, x + 16, y + 14, col);
+    }
 }

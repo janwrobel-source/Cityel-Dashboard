@@ -33,6 +33,8 @@ int16_t stream_buf[DMA_FRAME_LEN * 2];
 bool audio_ready = false;
 volatile bool audio_busy = false;
 volatile BlinkerSound current_blinker_sound = DEFAULT_BLINKER_SOUND;
+volatile uint8_t current_volume_level = DEFAULT_SOUND_VOLUME_LEVEL;
+volatile float current_volume_scale = SOUND_VOLUME_LEVEL_SCALE[DEFAULT_SOUND_VOLUME_LEVEL];
 
 inline int16_t floatToPcm16(float sample) {
     float scaled = sample * 32767.0f;
@@ -63,21 +65,35 @@ void flushLeadOut() {
 
 void writeClickToI2S(bool is_tick) {
     if (!audio_ready || !tx_handle) return;
+    const float vol_scale = current_volume_scale;
+    if (vol_scale <= 0.0f) return;
+
     size_t bytes_written = 0;
     const int16_t *buf = is_tick ? tick_wave : tock_wave;
 
     primeAndFlushLeadIn();
-    i2s_channel_write(tx_handle, buf, sizeof(tick_wave), &bytes_written, 100);
+    for (int base = 0; base < CLICK_SAMPLES; base += DMA_FRAME_LEN) {
+        for (int i = 0; i < DMA_FRAME_LEN; i++) {
+            int s_idx = base + i;
+            int16_t pcm = static_cast<int16_t>(static_cast<float>(buf[s_idx * 2]) * vol_scale);
+            stream_buf[i * 2]     = pcm;
+            stream_buf[i * 2 + 1] = pcm;
+        }
+        i2s_channel_write(tx_handle, stream_buf, sizeof(stream_buf), &bytes_written, 100);
+    }
     flushLeadOut();
 }
 
 // #3: 1987 C64 / Arcade SID 28% Pulse-Wave Blip (C5 = 523.25 Hz on ON, G4 = 392.00 Hz on OFF)
 void streamC64BlipToI2S(bool is_on) {
     if (!audio_ready || !tx_handle) return;
+    const float vol_scale = current_volume_scale;
+    if (vol_scale <= 0.0f) return;
 
     const float f0 = is_on ? 523.25f : 392.00f;
     const int total_samples = 13 * DMA_FRAME_LEN; // 3,328 samples (~75.5 ms)
     const int fade_n = 88; // 2 ms
+    const float gain = AUDIO_EVENT_VOLUME * vol_scale;
     float phase = 0.0f;
     size_t bytes_written = 0;
 
@@ -93,7 +109,7 @@ void streamC64BlipToI2S(bool is_on) {
 
             float pulse = (phase < 0.28f) ? 0.55f : -0.35f;
             float env = expf(-t * 28.0f) * (1.0f - expf(-t * 900.0f));
-            float val = pulse * env * 0.75f * edgeFade(s_idx, total_samples, fade_n) * AUDIO_EVENT_VOLUME;
+            float val = pulse * env * 0.75f * edgeFade(s_idx, total_samples, fade_n) * gain;
 
             int16_t pcm = floatToPcm16(val);
             stream_buf[i * 2]     = pcm;
@@ -108,6 +124,9 @@ void streamC64BlipToI2S(bool is_on) {
 // #9: Power-Off Option A — Supercapacitor Shutdown Flourish (D5 -> A4 -> F#4 -> D4 with tape glide)
 void streamPowerDown9ToI2S() {
     if (!audio_ready || !tx_handle) return;
+    const float vol_scale = current_volume_scale;
+    if (vol_scale <= 0.0f) return;
+    const float gain = AUDIO_EVENT_VOLUME * vol_scale;
 
     struct NoteSpec {
         int start_sample;
@@ -156,7 +175,7 @@ void streamPowerDown9ToI2S() {
                 }
             }
 
-            int16_t pcm = floatToPcm16(mix * AUDIO_EVENT_VOLUME);
+            int16_t pcm = floatToPcm16(mix * gain);
             stream_buf[i * 2]     = pcm;
             stream_buf[i * 2 + 1] = pcm;
         }
@@ -169,6 +188,9 @@ void streamPowerDown9ToI2S() {
 // #13: Power-Off Option B — Worried Astromech Droid Whistle (4 FM whistle syllables)
 void streamPowerDown13ToI2S() {
     if (!audio_ready || !tx_handle) return;
+    const float vol_scale = current_volume_scale;
+    if (vol_scale <= 0.0f) return;
+    const float gain = AUDIO_EVENT_VOLUME * vol_scale;
 
     struct WhistleSeg {
         int start_sample;
@@ -216,7 +238,7 @@ void streamPowerDown13ToI2S() {
                 }
             }
 
-            int16_t pcm = floatToPcm16(mix * AUDIO_EVENT_VOLUME);
+            int16_t pcm = floatToPcm16(mix * gain);
             stream_buf[i * 2]     = pcm;
             stream_buf[i * 2 + 1] = pcm;
         }
@@ -239,7 +261,7 @@ void executeAudioCommand(uint32_t cmd) {
 }
 
 void dispatchAudioCommand(uint32_t cmd) {
-    if (!audio_ready) return;
+    if (!audio_ready || current_volume_scale <= 0.0f) return;
     audio_busy = true;
     if (audio_task_handle != nullptr) {
         xTaskNotify(audio_task_handle, cmd, eSetValueWithOverwrite);
@@ -352,6 +374,16 @@ BlinkerSound toggleBlinkerSound() {
     return next;
 }
 
+void setVolumeLevel(uint8_t level) {
+    uint8_t clamped = (level <= SOUND_VOLUME_MAX_LEVEL) ? level : DEFAULT_SOUND_VOLUME_LEVEL;
+    current_volume_level = clamped;
+    current_volume_scale = SOUND_VOLUME_LEVEL_SCALE[clamped];
+}
+
+uint8_t getVolumeLevel() {
+    return current_volume_level;
+}
+
 void playRelayClick(bool is_tick) {
     dispatchAudioCommand(is_tick ? CMD_RELAY_TICK : CMD_RELAY_TOCK);
 }
@@ -377,7 +409,7 @@ void updateTurnSignalClicks(const CityElState &car) {
 }
 
 void playPowerDownSound() {
-    if (!audio_ready) return;
+    if (!audio_ready || current_volume_scale <= 0.0f) return;
     bool pick_droid = (esp_random() & 1U) != 0;
     Serial.printf("[AUDIO] Playing power-down sound: %s\n",
                   pick_droid ? "#13 Worried Droid Whistle" : "#9 Supercap Shutdown Flourish");

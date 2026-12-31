@@ -394,6 +394,99 @@ void drawSoundOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_
     display.setTextColor(GxEPD_BLACK);
 }
 
+void drawSegmentedLevelBar(DashboardDisplay &display, int16_t bx, int16_t by, uint8_t level, uint8_t max_level) {
+    const int16_t bw = 353, bh = 32;
+    display.drawRect(bx, by, bw, bh, GxEPD_BLACK);
+    display.drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
+
+    // Supports both 10-step (30px wide, 4px gap) and 20-step (14px wide, 3px gap) bars cleanly
+    const int16_t seg_w = (max_level > 10) ? 14 : 30;
+    const int16_t pitch = (max_level > 10) ? 17 : 34;
+    for (uint8_t i = 0; i < max_level; i++) {
+        int16_t sx = bx + 8 + (i * pitch);
+        int16_t sy = by + 6;
+        if (i < level) {
+            display.fillRect(sx, sy, seg_w, 20, GxEPD_BLACK);
+        } else {
+            display.drawRect(sx, sy, seg_w, 20, GxEPD_BLACK);
+        }
+    }
+}
+
+void drawOdometerSettingsEditor(DashboardDisplay &display, const CityElState &car, int16_t mx, int16_t my, int16_t mw) {
+    const int16_t cx = mx + mw / 2;
+
+    // Prominent replacement-only advisory note
+    display.setFont(&FreeSansBold9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    drawCenteredText(display, "Only use to set correct mileage", cx, my + 57);
+    drawCenteredText(display, "when replacing an old dashboard.", cx, my + 74);
+
+    uint32_t disp_tenths = car.odo_edit_active
+                         ? (car.odo_edit_tenths % 10000000UL)
+                         : (((car.odometer_km % 1000000UL) * 10UL) + (car.odo_tenths % 10U));
+    char digits[8];
+    snprintf(digits, sizeof(digits), "%07lu", static_cast<unsigned long>(disp_tenths));
+
+    // 7 digit tiles: [0..5] whole km + decimal dot + [6] tenths + "km"
+    constexpr int16_t tile_w = 27;
+    constexpr int16_t tile_h = 34;
+    constexpr int16_t tile_gap = 3;
+    constexpr int16_t dot_gap = 10;
+    const int16_t start_x = cx - 129;
+    const int16_t tile_y = my + 98;
+
+    for (uint8_t i = 0; i < 7; i++) {
+        int16_t tx = start_x + i * (tile_w + tile_gap) + ((i == 6) ? (dot_gap - tile_gap) : 0);
+        bool selected = car.odo_edit_active && (car.odo_edit_digit == i);
+
+        if (car.odo_edit_active) {
+            if (selected) {
+                display.fillRoundRect(tx, tile_y, tile_w, tile_h, 4, GxEPD_BLACK);
+                int16_t tcx = tx + tile_w / 2;
+                display.fillTriangle(tcx, tile_y - 9, tcx - 6, tile_y - 3, tcx + 6, tile_y - 3, GxEPD_BLACK);
+                display.fillTriangle(tcx, tile_y + tile_h + 8, tcx - 6, tile_y + tile_h + 2, tcx + 6, tile_y + tile_h + 2, GxEPD_BLACK);
+            } else {
+                display.drawRoundRect(tx, tile_y, tile_w, tile_h, 4, GxEPD_BLACK);
+                display.drawRoundRect(tx + 1, tile_y + 1, tile_w - 2, tile_h - 2, 3, GxEPD_BLACK);
+            }
+            display.setTextColor(selected ? GxEPD_WHITE : GxEPD_BLACK);
+        } else {
+            bool is_tenths = (i == 6);
+            if (is_tenths) {
+                display.drawRoundRect(tx, tile_y, tile_w, tile_h, 4, GxEPD_BLACK);
+                display.drawRoundRect(tx + 1, tile_y + 1, tile_w - 2, tile_h - 2, 3, GxEPD_BLACK);
+                display.setTextColor(GxEPD_BLACK);
+            } else {
+                display.fillRoundRect(tx, tile_y, tile_w, tile_h, 4, GxEPD_BLACK);
+                display.setTextColor(GxEPD_WHITE);
+            }
+        }
+
+        display.setFont(&FreeSansBold12pt7b);
+        char ch[2] = { digits[i], '\0' };
+        drawCenteredText(display, ch, tx + tile_w / 2, tile_y + tile_h / 2);
+    }
+
+    // Decimal point before tenths tile + "km" unit label
+    int16_t dot_x = start_x + 6 * (tile_w + tile_gap) - tile_gap + (dot_gap / 2) - 2;
+    display.fillRect(dot_x, tile_y + tile_h - 6, 4, 4, GxEPD_BLACK);
+
+    display.setFont(&FreeSansBold12pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    int16_t km_x = start_x + 6 * (tile_w + tile_gap) - tile_gap + dot_gap + tile_w + 6;
+    display.setCursor(km_x, tile_y + tile_h - 7);
+    display.print("km");
+
+    if (!car.odo_edit_active) {
+        display.setFont(&FreeSansBold9pt7b);
+        drawCenteredText(display,
+                         car.speed_kmh == 0 ? "Press CONF to unlock mileage editor"
+                                            : "Stop vehicle to edit mileage",
+                         cx, my + 156);
+    }
+}
+
 void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     const int16_t mx = 214, my = 50, mw = 392, mh = 212;
     const int16_t cx = mx + mw / 2;
@@ -404,63 +497,120 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     display.drawRoundRect(mx, my, mw, mh, 8, GxEPD_BLACK);
     display.drawRoundRect(mx + 1, my + 1, mw - 2, mh - 2, 7, GxEPD_BLACK);
 
-    // Top navigation tabs
-    bool on_sound = (car.settings_mode == SettingsMode::BLINKER_SOUND);
-    drawSettingsTabPill(display, mx + 12,  my + 8, 179, 30, "1. SOUND",      on_sound);
-    drawSettingsTabPill(display, mx + 201, my + 8, 179, 30, "2. BRIGHTNESS", !on_sound);
+    // 4 Top navigation tabs (4 * 88 + 3 * 6 = 370 px, 11 px symmetric side margins)
+    bool on_sound  = (car.settings_mode == SettingsMode::BLINKER_SOUND);
+    bool on_volume = (car.settings_mode == SettingsMode::SOUND_VOLUME);
+    bool on_light  = (car.settings_mode == SettingsMode::BRIGHTNESS);
+    bool on_odo    = (car.settings_mode == SettingsMode::ODOMETER);
+    drawSettingsTabPill(display, mx + 11,  my + 8, 88, 30, "SOUND",  on_sound);
+    drawSettingsTabPill(display, mx + 105, my + 8, 88, 30, "VOLUME", on_volume);
+    drawSettingsTabPill(display, mx + 199, my + 8, 88, 30, "LIGHT",  on_light);
+    drawSettingsTabPill(display, mx + 293, my + 8, 88, 30, "ODO",    on_odo);
     display.drawFastHLine(mx + 12, my + 44, mw - 24, GxEPD_BLACK);
 
     if (on_sound) {
         bool relay_sel = (car.blinker_sound == BlinkerSound::RELAY_CLICK);
         drawSoundOptionCard(display, mx + 16, my + 53,  360, 50, "RELAY CLICK",   "Classic",   relay_sel);
         drawSoundOptionCard(display, mx + 16, my + 111, 360, 50, "1987 C64 BLIP", "Retro SID", !relay_sel);
-    } else {
-        uint8_t level = constrain(car.frontlight_level, 0, FRONT_LIGHT_MAX_LEVEL);
-        CityElIcons::drawParkingLights(display, mx + 28, my + 56, GxEPD_BLACK);
-
-        char pct_str[16];
-        if (level == 0) {
-            snprintf(pct_str, sizeof(pct_str), "OFF (0%%)");
+    } else if (on_volume) {
+        uint8_t vol = constrain(car.sound_volume_level, 0, SOUND_VOLUME_MAX_LEVEL);
+        if (vol == 0) {
+            CityElIcons::drawSpeakerMutedIcon(display, mx + 32, my + 60, GxEPD_BLACK);
         } else {
-            snprintf(pct_str, sizeof(pct_str), "%u%%", static_cast<unsigned>(level * 10U));
+            CityElIcons::drawSpeakerIcon(display, mx + 32, my + 60, GxEPD_BLACK);
+        }
+
+        char vol_str[16];
+        if (vol == 0) {
+            snprintf(vol_str, sizeof(vol_str), "MUTE (0%%)");
+        } else {
+            snprintf(vol_str, sizeof(vol_str), "%u%%", static_cast<unsigned>(vol * 10U));
         }
         display.setFont(&FreeSansBold18pt7b);
         display.setTextColor(GxEPD_BLACK);
-        drawCenteredText(display, pct_str, cx + 10, my + 72);
+        drawCenteredText(display, vol_str, cx + 10, my + 72);
 
-        // 10-segment horizontal brightness bar
-        const int16_t bx = mx + 20, by = my + 102, bw = 352, bh = 32;
-        display.drawRect(bx, by, bw, bh, GxEPD_BLACK);
-        display.drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
-
-        for (uint8_t i = 0; i < FRONT_LIGHT_MAX_LEVEL; i++) {
-            int16_t sx = bx + 8 + (i * 34);
-            int16_t sy = by + 6;
-            if (i < level) {
-                display.fillRect(sx, sy, 30, 20, GxEPD_BLACK);
-            } else {
-                display.drawRect(sx, sy, 30, 20, GxEPD_BLACK);
-            }
-        }
+        drawSegmentedLevelBar(display, mx + 20, my + 102, vol, SOUND_VOLUME_MAX_LEVEL);
 
         display.setFont(&FreeSansBold9pt7b);
         display.setTextColor(GxEPD_BLACK);
         drawCenteredText(display,
-                         level > 0 ? "Live LED preview ON" : "Panel LEDs OFF (0%)",
+                         vol > 0 ? "Blinker & shutdown volume" : "All dashboard sounds muted",
                          cx, my + 154);
+    } else if (on_light) {
+        uint8_t level = constrain(car.frontlight_level, 0, FRONT_LIGHT_MAX_LEVEL);
+        CityElIcons::drawParkingLights(display, mx + 28, my + 56, GxEPD_BLACK);
+
+        display.setFont(&FreeSansBold18pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, FRONT_LIGHT_LEVEL_LABELS[level], cx + 10, my + 72);
+
+        drawSegmentedLevelBar(display, mx + 20, my + 102, level, FRONT_LIGHT_MAX_LEVEL);
+
+        char sub_str[40];
+        if (level > 0) {
+            snprintf(sub_str, sizeof(sub_str), "Live LED preview ON (Step %u/%u)",
+                     static_cast<unsigned>(level), static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL));
+        } else {
+            snprintf(sub_str, sizeof(sub_str), "Panel LEDs OFF (Step 0/%u)",
+                     static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL));
+        }
+        display.setFont(&FreeSansBold9pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, sub_str, cx, my + 154);
+    } else {
+        drawOdometerSettingsEditor(display, car, mx, my, mw);
     }
 
     // Bottom control legend
     display.drawFastHLine(mx + 12, my + 174, mw - 24, GxEPD_BLACK);
     display.setFont(&FreeSansBold9pt7b);
     display.setTextColor(GxEPD_BLACK);
-    drawCenteredText(display,
-                     on_sound ? "UP/DN: Select  MENU: Light  CONF: OK"
-                              : "UP/DN: Level   MENU / CONF: Done",
-                     cx, my + 193);
+    const char *footer = nullptr;
+    if (on_sound) {
+        footer = "UP/DN: Select  MENU: Vol  CONF: OK";
+    } else if (on_volume) {
+        footer = "UP/DN: Volume  MENU: Light  CONF: OK";
+    } else if (on_light) {
+        footer = "UP/DN: Level   MENU: Odo   CONF: OK";
+    } else if (!car.odo_edit_active) {
+        footer = (car.speed_kmh == 0) ? "CONF: Edit   MENU / EXIT: Done"
+                                      : "MENU / CONF / EXIT: Done";
+    } else if (car.odo_edit_digit < 6) {
+        footer = "UP/DN: Digit  CONF: Next  EXIT: Cancel";
+    } else {
+        footer = "UP/DN: Digit  CONF: Save  EXIT: Cancel";
+    }
+    drawCenteredText(display, footer, cx, my + 193);
+}
+
+void drawTopStatusIcons(DashboardDisplay &display, const CityElState &car) {
+    if (car.turn_left)       CityElIcons::drawTurnLeft(display,        20, 6, GxEPD_BLACK);
+    if (car.hazard_lights)   CityElIcons::drawHazard(display,          96, 6, GxEPD_BLACK);
+    if (car.parking_lights)  CityElIcons::drawParkingLights(display,  154, 6, GxEPD_BLACK);
+    if (car.low_beam)        CityElIcons::drawLowBeam(display,        212, 6, GxEPD_BLACK);
+    if (car.high_beam)       CityElIcons::drawHighBeam(display,       270, 6, GxEPD_BLACK);
+    drawClockBadge(display, car.clock_hour, car.clock_min, car.clock_set_mode, car.rtc_battery_low);
+    if (car.handbrake)       CityElIcons::drawHandbrake(display,      490, 6, GxEPD_BLACK);
+    if (car.brake_fluid_err) CityElIcons::drawBrakeFluidFault(display,548, 6, GxEPD_BLACK);
+    if (car.charger_conn)    CityElIcons::drawChargerIcon(display,    606, 6, GxEPD_BLACK);
+    if (car.isOverheated())  CityElIcons::drawOverheatWarning(display,664, 6, GxEPD_BLACK);
+    if (car.turn_right)      CityElIcons::drawTurnRight(display,      740, 6, GxEPD_BLACK);
 }
 
 } // namespace
+
+void renderDashboardTopBar(DashboardDisplay &display, const CityElState &car) {
+    // Fast 792x40 top-strip partial update: skips lower 232 scanlines & speedometer rasterization
+    display.setPartialWindow(0, 0, 792, 40);
+    display.firstPage();
+    do {
+        display.fillScreen(GxEPD_WHITE);
+        display.setTextColor(GxEPD_BLACK);
+        display.setTextSize(1);
+        drawTopStatusIcons(display, car);
+    } while (display.nextPage());
+}
 
 void renderDashboard(DashboardDisplay &display, const CityElState &car, bool full_refresh) {
     if (full_refresh) display.setFullWindow();
@@ -479,17 +629,7 @@ void renderDashboard(DashboardDisplay &display, const CityElState &car, bool ful
         }
 
         display.fillRect(12, 42, 768, 2, GxEPD_BLACK);
-        if (car.turn_left)       CityElIcons::drawTurnLeft(display,       20,  6, GxEPD_BLACK);
-        if (car.hazard_lights)   CityElIcons::drawHazard(display,         96,  6, GxEPD_BLACK);
-        if (car.parking_lights)  CityElIcons::drawParkingLights(display,  154, 6, GxEPD_BLACK);
-        if (car.low_beam)        CityElIcons::drawLowBeam(display,        212, 6, GxEPD_BLACK);
-        if (car.high_beam)       CityElIcons::drawHighBeam(display,       270, 6, GxEPD_BLACK);
-        drawClockBadge(display, car.clock_hour, car.clock_min, car.clock_set_mode, car.rtc_battery_low);
-        if (car.handbrake)       CityElIcons::drawHandbrake(display,      490, 6, GxEPD_BLACK);
-        if (car.brake_fluid_err) CityElIcons::drawBrakeFluidFault(display,548, 6, GxEPD_BLACK);
-        if (car.charger_conn)    CityElIcons::drawChargerIcon(display,    606, 6, GxEPD_BLACK);
-        if (car.isOverheated())  CityElIcons::drawOverheatWarning(display,664, 6, GxEPD_BLACK);
-        if (car.turn_right)      CityElIcons::drawTurnRight(display,      740, 6, GxEPD_BLACK);
+        drawTopStatusIcons(display, car);
 
         display.setFont(&FreeSansBold12pt7b);
         display.setTextColor(GxEPD_BLACK);

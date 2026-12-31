@@ -137,6 +137,17 @@ bool addDistanceMm(CityElState &car, uint32_t delta_mm) {
     return odo_changed;
 }
 
+void setTotalTenthsKm(CityElState &car, uint32_t total_tenths_km) {
+    constexpr uint32_t MAX_DISPLAY_TENTHS = 9999999UL; // 999,999.9 km
+    uint32_t clamped = (total_tenths_km > MAX_DISPLAY_TENTHS) ? MAX_DISPLAY_TENTHS : total_tenths_km;
+    current_tenths = clamped;
+    sub_tenth_mm = 0;
+    saveOdometer(current_tenths);
+    syncToState(car);
+    Serial.printf("[ODO] Manually set mileage for dashboard replacement: %lu.%u km\n",
+                  static_cast<unsigned long>(car.odometer_km), static_cast<unsigned>(car.odo_tenths));
+}
+
 void updateSaveOnStop(const CityElState &car) {
     if (car.speed_kmh == 0) {
         if (zero_speed_since_ms == 0) zero_speed_since_ms = millis();

@@ -30,8 +30,113 @@ portMUX_TYPE display_mux = portMUX_INITIALIZER_UNLOCKED;
 SemaphoreHandle_t display_mutex = nullptr;
 TaskHandle_t display_task_handle = nullptr;
 CityElState pending_car_snapshot;
+CityElState last_rendered_snapshot;
+bool has_rendered_snapshot = false;
 bool pending_redraw = false;
 bool pending_full_refresh = false;
+
+struct BlinkerVisualLatch {
+    bool unshown_pulse = false;     // Rising edge occurred since indicator was last drawn ON
+    bool saw_off_while_lit = false; // Signal went LOW after indicator began drawing ON
+    bool prev_raw = false;
+    uint32_t last_on_ms = 0;
+};
+
+BlinkerVisualLatch latch_turn_left;
+BlinkerVisualLatch latch_turn_right;
+BlinkerVisualLatch latch_hazard;
+
+void resetBlinkerLatchesLocked(const CityElState &state) {
+    uint32_t now = millis();
+    latch_turn_left  = { false, false, state.turn_left,     state.turn_left     ? now : 0 };
+    latch_turn_right = { false, false, state.turn_right,    state.turn_right    ? now : 0 };
+    latch_hazard     = { false, false, state.hazard_lights, state.hazard_lights ? now : 0 };
+}
+
+void recordBlinkerEdgeLocked(BlinkerVisualLatch &latch, bool raw_now, bool rendered_lit, uint32_t now) {
+    if (raw_now) {
+        latch.last_on_ms = now;
+        if (!latch.prev_raw) {
+            latch.unshown_pulse = true;
+        }
+    } else if (rendered_lit) {
+        latch.saw_off_while_lit = true;
+    }
+    latch.prev_raw = raw_now;
+}
+
+bool resolveBlinkerDisplayBitLocked(BlinkerVisualLatch &latch, bool raw_now, bool rendered_lit, uint32_t now) {
+    bool latch_fresh = latch.unshown_pulse && ((now - latch.last_on_ms) <= BLINKER_LATCH_EXPIRY_MS);
+    if (!latch_fresh) {
+        latch.unshown_pulse = false;
+    }
+
+    if (!rendered_lit) {
+        // Screen currently shows OFF: draw ON if live signal is HIGH or an unseen pulse just occurred
+        if (raw_now || latch_fresh) {
+            latch.unshown_pulse = false;
+            latch.saw_off_while_lit = !raw_now;
+            return true;
+        }
+        return false;
+    }
+
+    // Screen currently shows ON: force an OFF blink phase if signal is LOW or cycled OFF->ON mid-refresh
+    if (!raw_now || latch.saw_off_while_lit) {
+        latch.saw_off_while_lit = false;
+        return false;
+    }
+    return true;
+}
+
+bool isTopBarEqual(const CityElState &a, const CityElState &b) {
+    return a.turn_left       == b.turn_left &&
+           a.turn_right      == b.turn_right &&
+           a.hazard_lights   == b.hazard_lights &&
+           a.parking_lights  == b.parking_lights &&
+           a.low_beam        == b.low_beam &&
+           a.high_beam       == b.high_beam &&
+           a.handbrake       == b.handbrake &&
+           a.brake_fluid_err == b.brake_fluid_err &&
+           a.charger_conn    == b.charger_conn &&
+           a.isOverheated()  == b.isOverheated() &&
+           a.clock_hour      == b.clock_hour &&
+           a.clock_min       == b.clock_min &&
+           a.clock_set_mode  == b.clock_set_mode &&
+           a.rtc_battery_low == b.rtc_battery_low;
+}
+
+bool isBodyEqual(const CityElState &a, const CityElState &b) {
+    if (a.power_off != b.power_off) return false;
+    if (a.settings_mode != b.settings_mode) return false;
+    if (a.settings_mode != SettingsMode::NONE) {
+        return a.blinker_sound      == b.blinker_sound &&
+               a.sound_volume_level == b.sound_volume_level &&
+               a.frontlight_level   == b.frontlight_level &&
+               a.odo_edit_active    == b.odo_edit_active &&
+               a.odo_edit_digit     == b.odo_edit_digit &&
+               a.odo_edit_tenths    == b.odo_edit_tenths &&
+               a.odometer_km        == b.odometer_km &&
+               a.odo_tenths         == b.odo_tenths &&
+               (a.settings_mode != SettingsMode::ODOMETER || (a.speed_kmh == 0) == (b.speed_kmh == 0));
+    }
+    return a.speed_kmh      == b.speed_kmh &&
+           a.odometer_km    == b.odometer_km &&
+           a.odo_tenths     == b.odo_tenths &&
+           a.battery_soc    == b.battery_soc &&
+           a.current_amps   == b.current_amps &&
+           a.gear           == b.gear &&
+           a.fan_level      == b.fan_level &&
+           a.heat_level     == b.heat_level &&
+           a.clock_set_mode == b.clock_set_mode;
+}
+
+bool isVisuallyEqual(const CityElState &a, const CityElState &b) {
+    if (a.power_off && b.power_off) {
+        return a.odometer_km == b.odometer_km && a.odo_tenths == b.odo_tenths;
+    }
+    return isBodyEqual(a, b) && isTopBarEqual(a, b);
+}
 
 void enterDeepSleepUntilPowerReturns() {
     esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(PWR_LOSS_PIN), 1);
@@ -52,29 +157,118 @@ void displayTask(void * /*param*/) {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
+        // Coalesce closely-spaced optocoupler bits (e.g. Hazard + Left + Right arriving a few ms apart)
+        if (EPD_COALESCE_IDLE_MS > 0) {
+            vTaskDelay(pdMS_TO_TICKS(EPD_COALESCE_IDLE_MS));
+        }
+
         for (;;) {
             CityElState snap;
+            CityElState prev_snap;
+            bool had_prev = false;
             bool do_redraw = false;
             bool do_full = false;
 
             portENTER_CRITICAL(&display_mux);
             if (pending_redraw) {
                 snap = pending_car_snapshot;
-                do_redraw = true;
+                prev_snap = last_rendered_snapshot;
+                had_prev = has_rendered_snapshot;
                 do_full = pending_full_refresh;
                 pending_redraw = false;
                 pending_full_refresh = false;
+
+                bool needs_followup = false;
+                if (!snap.power_off && !CityElDemo::isActive() && had_prev) {
+                    uint32_t now = millis();
+                    snap.turn_left = resolveBlinkerDisplayBitLocked(
+                        latch_turn_left, snap.turn_left, prev_snap.turn_left, now);
+                    snap.turn_right = resolveBlinkerDisplayBitLocked(
+                        latch_turn_right, snap.turn_right, prev_snap.turn_right, now);
+                    snap.hazard_lights = resolveBlinkerDisplayBitLocked(
+                        latch_hazard, snap.hazard_lights, prev_snap.hazard_lights, now);
+
+                    // Keep a follow-up wakeup armed if an ON display frame still needs to return OFF (or show a queued pulse)
+                    needs_followup =
+                        (snap.turn_left     != pending_car_snapshot.turn_left) ||
+                        (snap.turn_right    != pending_car_snapshot.turn_right) ||
+                        (snap.hazard_lights != pending_car_snapshot.hazard_lights) ||
+                        latch_turn_left.unshown_pulse ||
+                        latch_turn_right.unshown_pulse ||
+                        latch_hazard.unshown_pulse;
+                }
+
+                if (do_full || !had_prev || !isVisuallyEqual(prev_snap, snap)) {
+                    last_rendered_snapshot = snap;
+                    has_rendered_snapshot = true;
+                    do_redraw = true;
+                    if (needs_followup) {
+                        pending_redraw = true;
+                    }
+                }
             }
             portEXIT_CRITICAL(&display_mux);
 
             if (!do_redraw) break;
 
             if (xSemaphoreTake(display_mutex, portMAX_DELAY) == pdTRUE) {
-                renderDashboard(display, snap, do_full);
+                bool top_bar_only = !do_full && had_prev &&
+                                    !snap.power_off && !prev_snap.power_off &&
+                                    isBodyEqual(prev_snap, snap) &&
+                                    !isTopBarEqual(prev_snap, snap);
+                if (top_bar_only) {
+                    renderDashboardTopBar(display, snap);
+                } else {
+                    renderDashboard(display, snap, do_full);
+                }
                 xSemaphoreGive(display_mutex);
             }
         }
     }
+}
+
+void updateBlinkerLatches(const CityElState &state, bool demo_active) {
+    uint32_t now = millis();
+    bool wake_display = false;
+
+    portENTER_CRITICAL(&display_mux);
+    if (state.power_off || demo_active) {
+        resetBlinkerLatchesLocked(state);
+    } else {
+        bool prev_ul = latch_turn_left.unshown_pulse;
+        bool prev_ur = latch_turn_right.unshown_pulse;
+        bool prev_uh = latch_hazard.unshown_pulse;
+
+        recordBlinkerEdgeLocked(latch_turn_left,  state.turn_left,     last_rendered_snapshot.turn_left,     now);
+        recordBlinkerEdgeLocked(latch_turn_right, state.turn_right,    last_rendered_snapshot.turn_right,    now);
+        recordBlinkerEdgeLocked(latch_hazard,     state.hazard_lights, last_rendered_snapshot.hazard_lights, now);
+
+        if ((!prev_ul && latch_turn_left.unshown_pulse) ||
+            (!prev_ur && latch_turn_right.unshown_pulse) ||
+            (!prev_uh && latch_hazard.unshown_pulse)) {
+            pending_car_snapshot = state;
+            pending_redraw = true;
+            wake_display = true;
+        }
+    }
+    portEXIT_CRITICAL(&display_mux);
+
+    if (wake_display && display_task_handle != nullptr) {
+        xTaskNotifyGive(display_task_handle);
+    }
+}
+
+bool hasActiveOrLatchedBlinkers(const CityElState &state) {
+    if (state.turn_left || state.turn_right || state.hazard_lights) return true;
+    bool recent = false;
+    portENTER_CRITICAL(&display_mux);
+    uint32_t now = millis();
+    auto isRecent = [now](const BlinkerVisualLatch &l) {
+        return l.unshown_pulse || (l.last_on_ms != 0 && (now - l.last_on_ms <= BLINKER_QUIET_HOLDOFF_MS));
+    };
+    recent = isRecent(latch_turn_left) || isRecent(latch_turn_right) || isRecent(latch_hazard);
+    portEXIT_CRITICAL(&display_mux);
+    return recent;
 }
 
 void requestDashboardRedraw(const CityElState &state, bool full_refresh) {
@@ -161,7 +355,14 @@ void setup() {
     delay(100);
 
     SPI.begin(EPD_SCK_PIN, -1, EPD_MOSI_PIN, EPD_CS_PIN);
-    display.init(SERIAL_BAUD_RATE, true, 2, false);
+    display.init(
+        SERIAL_BAUD_RATE,
+        true,
+        2,
+        false,
+        SPI,
+        SPISettings(EPD_SPI_CLOCK_HZ, MSBFIRST, SPI_MODE0)
+    );
     display.setRotation(0);
 
     // 4. Initialize Vehicle Subsystems
@@ -184,6 +385,9 @@ void setup() {
 
     // 6. Draw initial screen with 1 clean Full Refresh, then launch non-blocking Core 0 display task
     renderDashboard(display, car, true);
+    last_rendered_snapshot = car;
+    has_rendered_snapshot = true;
+    resetBlinkerLatchesLocked(car);
     last_full_refresh_ms = millis();
 
     xTaskCreatePinnedToCore(
@@ -247,17 +451,20 @@ void loop() {
     }
 
     if (car.settings_mode != prev_settings_mode) {
-        bool closing_modal = (prev_settings_mode != SettingsMode::NONE &&
-                              car.settings_mode == SettingsMode::NONE);
+        bool entering_modal = (prev_settings_mode == SettingsMode::NONE &&
+                               car.settings_mode != SettingsMode::NONE);
+        bool closing_modal  = (prev_settings_mode != SettingsMode::NONE &&
+                               car.settings_mode == SettingsMode::NONE);
         prev_settings_mode = car.settings_mode;
         needs_redraw = true;
-        if (closing_modal) {
+        if (entering_modal || closing_modal) {
             full_refresh = true;
         }
     }
 
-    // --- 3. IMMEDIATE AUDIO CLICKS & FRONT LIGHTING ---
+    // --- 3. IMMEDIATE AUDIO CLICKS, BLINKER PULSE LATCH & FRONT LIGHTING ---
     // Updated before E-Ink rendering so blinkers and lights respond with zero latency
+    updateBlinkerLatches(car, demo_now);
     CityElAudio::updateTurnSignalClicks(car);
     CityElFrontLight::update(car);
 
@@ -270,8 +477,14 @@ void loop() {
 
     if (!car.power_off && partial_redraw_count >= EPD_PARTIALS_BEFORE_FULL) {
         uint32_t since_full_ms = millis() - last_full_refresh_ms;
-        bool clean_while_stopped = (car.speed_kmh == 0 && since_full_ms >= EPD_FULL_REFRESH_INTERVAL_MS);
-        bool safety_cap_driving  = (since_full_ms >= EPD_MAX_DRIVING_PARTIAL_MS);
+        bool blinkers_idle = !hasActiveOrLatchedBlinkers(car);
+        bool ui_idle       = blinkers_idle &&
+                             (car.settings_mode == SettingsMode::NONE) &&
+                             (car.clock_set_mode == ClockSetMode::NONE);
+        bool clean_while_stopped = (car.speed_kmh == 0 && ui_idle &&
+                                    since_full_ms >= EPD_FULL_REFRESH_INTERVAL_MS);
+        bool safety_cap_driving  = (ui_idle &&
+                                    since_full_ms >= EPD_MAX_DRIVING_PARTIAL_MS);
         if (clean_while_stopped || safety_cap_driving) {
             needs_redraw = true;
             full_refresh = true;
