@@ -135,8 +135,29 @@ constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR     = 0x0050;  // 16-byte Setti
 constexpr bool         ENABLE_POWER_DOWN_SOUND       = true;  // Play random shutdown sound (#9 or #13) on power-off
 constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-down sound on brief key-flicks (<30s)
 
-// --- 7. E-Paper Refresh Scheduling & Bench Demo ---
+// --- 7. E-Paper Partial Refresh Driver Mode, Scheduling & Bench Demo ---
+// Select E-Paper partial-refresh driver strategy via EPD_PARTIAL_DRIVER_MODE (or -DEPD_PARTIAL_DRIVER_MODE=...):
+//   EPD_PARTIAL_MODE_OTP_KEEPALIVE   (1) - SSD1683 factory temperature-compensated OTP partial LUT
+//                                          with HV charge-pump keep-alive during active bursts.
+//   EPD_PARTIAL_MODE_CUSTOM_FAST_LUT (2) - Custom temperature-compensated 227-byte fast differential
+//                                          RAM LUT using the in-panel SSD1683 0x1B thermometer
+//                                          (with automatic DS3231 fallback & <3 C cold-OTP protection).
+#define EPD_PARTIAL_MODE_OTP_KEEPALIVE   1
+#define EPD_PARTIAL_MODE_CUSTOM_FAST_LUT 2
+
+#ifndef EPD_PARTIAL_DRIVER_MODE
+#define EPD_PARTIAL_DRIVER_MODE EPD_PARTIAL_MODE_OTP_KEEPALIVE
+#endif
+
+#if (EPD_PARTIAL_DRIVER_MODE != EPD_PARTIAL_MODE_OTP_KEEPALIVE) && \
+    (EPD_PARTIAL_DRIVER_MODE != EPD_PARTIAL_MODE_CUSTOM_FAST_LUT)
+#error "EPD_PARTIAL_DRIVER_MODE must be EPD_PARTIAL_MODE_OTP_KEEPALIVE (1) or EPD_PARTIAL_MODE_CUSTOM_FAST_LUT (2)"
+#endif
+
 constexpr uint32_t EPD_SPI_CLOCK_HZ             = 16000000UL; // 16 MHz SPI write clock (4x faster than GxEPD2 4 MHz default; SSD1683 max is 20 MHz)
+constexpr uint32_t EPD_IDLE_POWEROFF_MS         = 1500UL;     // Auto-call display.powerOff() 1.5s after blinking/updates stop
+constexpr uint32_t EPD_TEMP_POLL_INTERVAL_MS    = 30000UL;    // Panel thermometer re-sample interval for Option 2 (30s)
+constexpr float    EPD_CUSTOM_LUT_MIN_TEMP_C    = 3.0f;       // Below +3 C, Option 2 falls back to factory multi-phase cold OTP LUT
 constexpr uint32_t EPD_COALESCE_IDLE_MS         = 20UL;       // Coalesce skewed optocoupler bits (e.g. Hazard + L + R) before starting refresh
 constexpr uint32_t BLINKER_LATCH_EXPIRY_MS      = 900UL;      // Guarantee short blinker pulses render on E-Paper without stale post-cancel flashes
 constexpr uint32_t BLINKER_QUIET_HOLDOFF_MS     = 1200UL;     // Keep periodic full refreshes deferred across OFF valleys while blinkers are running

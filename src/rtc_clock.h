@@ -12,5 +12,6 @@ bool syncFromDS3231();
 void restoreClock(CityElState &car);
 bool begin(CityElState &car);
 bool update(CityElState &car);
+bool getAmbientTempC(float &out_temp_c);
 
 }

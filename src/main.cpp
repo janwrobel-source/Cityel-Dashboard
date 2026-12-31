@@ -18,7 +18,7 @@
 #include "user_settings.h"
 
 DashboardDisplay display(
-    GxEPD2_579_GDEY0579T93(EPD_CS_PIN, EPD_DC_PIN, EPD_RST_PIN, EPD_BUSY_PIN)
+    CityElEpd579(EPD_CS_PIN, EPD_DC_PIN, EPD_RST_PIN, EPD_BUSY_PIN, EPD_SCK_PIN, EPD_MOSI_PIN)
 );
 
 CityElState car;
@@ -154,8 +154,34 @@ bool isPowerLostDebounced() {
 }
 
 void displayTask(void * /*param*/) {
+    uint32_t last_epd_activity_ms = 0;
+
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        TickType_t wait_ticks = portMAX_DELAY;
+        if (display.epd2.isPowerOn()) {
+            uint32_t elapsed_ms = millis() - last_epd_activity_ms;
+            wait_ticks = (elapsed_ms >= EPD_IDLE_POWEROFF_MS)
+                       ? 0
+                       : pdMS_TO_TICKS(EPD_IDLE_POWEROFF_MS - elapsed_ms);
+        }
+
+        uint32_t notified = ulTaskNotifyTake(pdTRUE, wait_ticks);
+        if (notified == 0) {
+            bool queued = false;
+            portENTER_CRITICAL(&display_mux);
+            queued = pending_redraw;
+            portEXIT_CRITICAL(&display_mux);
+
+            if (!queued) {
+                if (xSemaphoreTake(display_mutex, portMAX_DELAY) == pdTRUE) {
+                    if (display.epd2.isPowerOn()) {
+                        display.powerOff();
+                    }
+                    xSemaphoreGive(display_mutex);
+                }
+                continue;
+            }
+        }
 
         // Coalesce closely-spaced optocoupler bits (e.g. Hazard + Left + Right arriving a few ms apart)
         if (EPD_COALESCE_IDLE_MS > 0) {
@@ -221,6 +247,7 @@ void displayTask(void * /*param*/) {
                 } else {
                     renderDashboard(display, snap, do_full);
                 }
+                last_epd_activity_ms = millis();
                 xSemaphoreGive(display_mutex);
             }
         }
@@ -354,7 +381,7 @@ void setup() {
     digitalWrite(EPD_PWR_PIN, HIGH);
     delay(100);
 
-    SPI.begin(EPD_SCK_PIN, -1, EPD_MOSI_PIN, EPD_CS_PIN);
+    SPI.begin(EPD_SCK_PIN, -1, EPD_MOSI_PIN, -1);
     display.init(
         SERIAL_BAUD_RATE,
         true,
@@ -364,6 +391,12 @@ void setup() {
         SPISettings(EPD_SPI_CLOCK_HZ, MSBFIRST, SPI_MODE0)
     );
     display.setRotation(0);
+    Serial.printf("[EPD] Partial driver mode: %s (SPI %lu MHz, idle powerOff %lu ms)\n",
+                  (EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT)
+                      ? "2 (CUSTOM_FAST_LUT + 0x1B temp)"
+                      : "1 (OTP_KEEPALIVE)",
+                  static_cast<unsigned long>(EPD_SPI_CLOCK_HZ / 1000000UL),
+                  static_cast<unsigned long>(EPD_IDLE_POWEROFF_MS));
 
     // 4. Initialize Vehicle Subsystems
     CityElRTC::begin(car);
