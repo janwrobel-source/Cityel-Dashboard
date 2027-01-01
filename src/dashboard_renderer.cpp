@@ -413,6 +413,50 @@ void drawSegmentedLevelBar(DashboardDisplay &display, int16_t bx, int16_t by, ui
     }
 }
 
+void drawSpeedCalibBar(DashboardDisplay &display, int16_t bx, int16_t by, uint16_t mult_permille) {
+    const int16_t bw = 352, bh = 32;
+    const int16_t mid_x = bx + bw / 2;
+
+    display.drawRect(bx, by, bw, bh, GxEPD_BLACK);
+    display.drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
+
+    // Center 1.000x (0%) reference tick & +/-12.5% quarter ticks across +/-25% fine window
+    display.fillRect(mid_x - 1, by - 4, 2, 4, GxEPD_BLACK);
+    display.fillRect(mid_x - 1, by + bh, 2, 4, GxEPD_BLACK);
+    display.fillRect(mid_x - 1, by + 2, 2, bh - 4, GxEPD_BLACK);
+
+    int16_t q_left  = bx + bw / 4;
+    int16_t q_right = bx + (3 * bw) / 4;
+    display.fillRect(q_left,  by - 3, 2, 3, GxEPD_BLACK);
+    display.fillRect(q_left,  by + bh, 2, 3, GxEPD_BLACK);
+    display.fillRect(q_right, by - 3, 2, 3, GxEPD_BLACK);
+    display.fillRect(q_right, by + bh, 2, 3, GxEPD_BLACK);
+
+    constexpr int32_t kFineRangePermille = 250L; // +/-25.0% (0.750x .. 1.250x) spans full bar width
+    constexpr int16_t kHalfInnerPx = 168;
+    int32_t delta = static_cast<int32_t>(mult_permille) - 1000L;
+    int32_t clamped = constrain(delta, -kFineRangePermille, kFineRangePermille);
+    int16_t span_px = static_cast<int16_t>((clamped * kHalfInnerPx) / kFineRangePermille);
+
+    if (span_px > 0) {
+        display.fillRect(mid_x + 1, by + 6, span_px, 20, GxEPD_BLACK);
+        if (delta > kFineRangePermille) {
+            int16_t ax = mid_x + span_px - 4;
+            int16_t ay = by + 16;
+            display.fillTriangle(ax, ay, ax - 6, ay - 5, ax - 6, ay + 5, GxEPD_WHITE);
+        }
+    } else if (span_px < 0) {
+        display.fillRect(mid_x + span_px, by + 6, -span_px, 20, GxEPD_BLACK);
+        if (delta < -kFineRangePermille) {
+            int16_t ax = mid_x + span_px + 4;
+            int16_t ay = by + 16;
+            display.fillTriangle(ax, ay, ax + 6, ay - 5, ax + 6, ay + 5, GxEPD_WHITE);
+        }
+    } else {
+        display.fillRect(mid_x - 2, by + 5, 4, 22, GxEPD_BLACK);
+    }
+}
+
 void drawOdometerSettingsEditor(DashboardDisplay &display, const CityElState &car, int16_t mx, int16_t my, int16_t mw) {
     const int16_t cx = mx + mw / 2;
 
@@ -497,15 +541,17 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     display.drawRoundRect(mx, my, mw, mh, 8, GxEPD_BLACK);
     display.drawRoundRect(mx + 1, my + 1, mw - 2, mh - 2, 7, GxEPD_BLACK);
 
-    // 4 Top navigation tabs (4 * 88 + 3 * 6 = 370 px, 11 px symmetric side margins)
+    // 5 Top navigation tabs (76 + 58 + 76 + 76 + 62 + 4*5 = 368 px, 12 px symmetric side margins)
     bool on_sound  = (car.settings_mode == SettingsMode::BLINKER_SOUND);
     bool on_volume = (car.settings_mode == SettingsMode::SOUND_VOLUME);
     bool on_light  = (car.settings_mode == SettingsMode::BRIGHTNESS);
+    bool on_speed  = (car.settings_mode == SettingsMode::SPEED_CALIB);
     bool on_odo    = (car.settings_mode == SettingsMode::ODOMETER);
-    drawSettingsTabPill(display, mx + 11,  my + 8, 88, 30, "SOUND",  on_sound);
-    drawSettingsTabPill(display, mx + 105, my + 8, 88, 30, "VOLUME", on_volume);
-    drawSettingsTabPill(display, mx + 199, my + 8, 88, 30, "LIGHT",  on_light);
-    drawSettingsTabPill(display, mx + 293, my + 8, 88, 30, "ODO",    on_odo);
+    drawSettingsTabPill(display, mx + 12,  my + 8, 76, 30, "SOUND", on_sound);
+    drawSettingsTabPill(display, mx + 93,  my + 8, 58, 30, "VOL",   on_volume);
+    drawSettingsTabPill(display, mx + 156, my + 8, 76, 30, "LIGHT", on_light);
+    drawSettingsTabPill(display, mx + 237, my + 8, 76, 30, "SPEED", on_speed);
+    drawSettingsTabPill(display, mx + 318, my + 8, 62, 30, "ODO",   on_odo);
     display.drawFastHLine(mx + 12, my + 44, mw - 24, GxEPD_BLACK);
 
     if (on_sound) {
@@ -558,6 +604,59 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
         display.setFont(&FreeSansBold9pt7b);
         display.setTextColor(GxEPD_BLACK);
         drawCenteredText(display, sub_str, cx, my + 154);
+    } else if (on_speed) {
+        uint16_t mult_pm = constrain(
+            car.speed_multiplier_permille,
+            SPEED_MULTIPLIER_PERMILLE_MIN,
+            SPEED_MULTIPLIER_PERMILLE_MAX
+        );
+        CityElIcons::drawSpeedometerIcon(display, mx + 24, my + 56, GxEPD_BLACK);
+
+        char mult_str[12];
+        snprintf(mult_str, sizeof(mult_str), "%u.%03ux",
+                 static_cast<unsigned>(mult_pm / 1000U),
+                 static_cast<unsigned>(mult_pm % 1000U));
+        display.setFont(&FreeSansBold18pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, mult_str, mx + 154, my + 72);
+
+        int32_t delta_tenths_pct = static_cast<int32_t>(mult_pm) - 1000L;
+        char pct_str[16];
+        if (delta_tenths_pct == 0) {
+            snprintf(pct_str, sizeof(pct_str), "0.0%%");
+        } else {
+            char sign = (delta_tenths_pct > 0) ? '+' : '-';
+            uint32_t abs_t = static_cast<uint32_t>(delta_tenths_pct > 0 ? delta_tenths_pct : -delta_tenths_pct);
+            snprintf(pct_str, sizeof(pct_str), "%c%lu.%lu%%",
+                     sign,
+                     static_cast<unsigned long>(abs_t / 10UL),
+                     static_cast<unsigned long>(abs_t % 10UL));
+        }
+        display.setFont(&FreeSansBold12pt7b);
+        int16_t bx = 0, by = 0;
+        uint16_t tw = 0, th = 0;
+        display.getTextBounds(pct_str, 0, 0, &bx, &by, &tw, &th);
+        display.setCursor(mx + mw - 22 - static_cast<int16_t>(tw) - bx,
+                          my + 72 - static_cast<int16_t>(th / 2) - by);
+        display.print(pct_str);
+
+        drawSpeedCalibBar(display, mx + 20, my + 102, mult_pm);
+
+        char sub_str[48];
+        if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
+            uint32_t eff_mm = (HALL_WHEEL_CIRCUMFERENCE_MM * static_cast<uint32_t>(mult_pm) + 500UL) / 1000UL;
+            snprintf(sub_str, sizeof(sub_str), "Live: %u km/h  (Eff: %lu mm/rev)",
+                     static_cast<unsigned>(car.speed_kmh),
+                     static_cast<unsigned long>(eff_mm));
+        } else {
+            snprintf(sub_str, sizeof(sub_str), "Live: %u km/h  (SIF scale x%u.%03u)",
+                     static_cast<unsigned>(car.speed_kmh),
+                     static_cast<unsigned>(mult_pm / 1000U),
+                     static_cast<unsigned>(mult_pm % 1000U));
+        }
+        display.setFont(&FreeSansBold9pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, sub_str, cx, my + 154);
     } else {
         drawOdometerSettingsEditor(display, car, mx, my, mw);
     }
@@ -572,7 +671,9 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     } else if (on_volume) {
         footer = "UP/DN: Volume  MENU: Light  CONF: OK";
     } else if (on_light) {
-        footer = "UP/DN: Level   MENU: Odo   CONF: OK";
+        footer = "UP/DN: Level  MENU: Speed  CONF: OK";
+    } else if (on_speed) {
+        footer = "UP/DN: Scale   MENU: Odo   CONF: OK";
     } else if (!car.odo_edit_active) {
         footer = (car.speed_kmh == 0) ? "CONF: Edit   MENU / EXIT: Done"
                                       : "MENU / CONF / EXIT: Done";

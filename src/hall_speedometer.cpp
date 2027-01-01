@@ -15,6 +15,7 @@ uint32_t hall_last_period_us = 0;
 
 uint32_t handled_pulses = 0;
 uint32_t pulse_accum = 0;
+uint32_t mm_permille_remainder = 0;
 
 void IRAM_ATTR onHallEdgeISR() {
     uint64_t now = esp_timer_get_time();
@@ -42,9 +43,21 @@ void begin(CityElState &car) {
     int edge = (HALL_TRIGGER_EDGE == HallTriggerEdge::FALLING_EDGE) ? FALLING : RISING;
     attachInterrupt(digitalPinToInterrupt(HALL_SPEED_PIN), onHallEdgeISR, edge);
 
-    Serial.printf("[HALL] Wheel Hall speedometer ready on GPIO %u (%lu mm/rev, %u pulses/rev) | Odo: %lu.%u km\n",
-                  HALL_SPEED_PIN, (unsigned long)HALL_WHEEL_CIRCUMFERENCE_MM,
-                  (unsigned)HALL_PULSES_PER_REV, (unsigned long)car.odometer_km, car.odo_tenths);
+    uint16_t mult_pm = constrain(
+        car.speed_multiplier_permille,
+        SPEED_MULTIPLIER_PERMILLE_MIN,
+        SPEED_MULTIPLIER_PERMILLE_MAX
+    );
+    uint32_t eff_mm = (HALL_WHEEL_CIRCUMFERENCE_MM * static_cast<uint32_t>(mult_pm) + 500UL) / 1000UL;
+    Serial.printf("[HALL] Wheel Hall speedometer ready on GPIO %u (base %lu mm/rev x %u.%03u = %lu mm/rev, %u pulses/rev) | Odo: %lu.%u km\n",
+                  HALL_SPEED_PIN,
+                  static_cast<unsigned long>(HALL_WHEEL_CIRCUMFERENCE_MM),
+                  static_cast<unsigned>(mult_pm / 1000U),
+                  static_cast<unsigned>(mult_pm % 1000U),
+                  static_cast<unsigned long>(eff_mm),
+                  static_cast<unsigned>(HALL_PULSES_PER_REV),
+                  static_cast<unsigned long>(car.odometer_km),
+                  car.odo_tenths);
 }
 
 bool update(CityElState &car) {
@@ -61,7 +74,13 @@ bool update(CityElState &car) {
     period_us = hall_last_period_us;
     portEXIT_CRITICAL(&hall_mux);
 
-    // 1. Exact wheel-rotation distance counting (zero floating-point or rounding drift)
+    uint16_t mult_pm = constrain(
+        car.speed_multiplier_permille,
+        SPEED_MULTIPLIER_PERMILLE_MIN,
+        SPEED_MULTIPLIER_PERMILLE_MAX
+    );
+
+    // 1. Exact wheel-rotation distance counting (micrometer remainder carry -> zero rounding drift)
     uint32_t delta_pulses = pulses - handled_pulses;
     handled_pulses = pulses;
 
@@ -70,20 +89,28 @@ bool update(CityElState &car) {
         uint32_t whole_revs = pulse_accum / HALL_PULSES_PER_REV;
         pulse_accum        %= HALL_PULSES_PER_REV;
 
-        if (whole_revs > 0 &&
-            CityElOdometer::addDistanceMm(car, whole_revs * HALL_WHEEL_CIRCUMFERENCE_MM)) {
-            changed = true;
+        if (whole_revs > 0) {
+            uint64_t scaled_permille_mm = static_cast<uint64_t>(whole_revs) *
+                                          static_cast<uint64_t>(HALL_WHEEL_CIRCUMFERENCE_MM) *
+                                          static_cast<uint64_t>(mult_pm) +
+                                          static_cast<uint64_t>(mm_permille_remainder);
+            uint32_t exact_mm = static_cast<uint32_t>(scaled_permille_mm / 1000ULL);
+            mm_permille_remainder = static_cast<uint32_t>(scaled_permille_mm % 1000ULL);
+            if (exact_mm > 0 && CityElOdometer::addDistanceMm(car, exact_mm)) {
+                changed = true;
+            }
         }
     }
 
-    // 2. Speed from pulse period with smooth deceleration decay while waiting for next pulse
+    // 2. Speed from pulse period scaled by speed multiplier, with smooth deceleration decay
     uint8_t new_spd = 0;
     if (last_pulse_us > 0 && now_us >= last_pulse_us) {
         uint64_t elapsed_us = now_us - last_pulse_us;
         if (elapsed_us <= HALL_STALE_TIMEOUT_US &&
             period_us > 0 && period_us <= HALL_STALE_TIMEOUT_US) {
             uint64_t effective_period_us = (elapsed_us > period_us) ? elapsed_us : (uint64_t)period_us;
-            float speed_f = ((float)HALL_WHEEL_CIRCUMFERENCE_MM * 3600.0f) /
+            float mult = static_cast<float>(mult_pm) * 0.001f;
+            float speed_f = ((float)HALL_WHEEL_CIRCUMFERENCE_MM * mult * 3600.0f) /
                             ((float)HALL_PULSES_PER_REV * (float)effective_period_us);
             new_spd = (uint8_t)constrain(roundf(speed_f), 0, 99);
         }

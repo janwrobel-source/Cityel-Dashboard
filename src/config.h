@@ -50,12 +50,19 @@ enum class HallTriggerEdge : uint8_t {
 };
 
 // Wheel Hall-sensor parameters (used when SPEED_SOURCE == SpeedSource::HALL_SENSOR)
-// Measure exact roll-out circumference in mm with tire inflated to riding pressure.
-constexpr uint32_t        HALL_WHEEL_CIRCUMFERENCE_MM = 1420UL;    // ~90/90-12 CityEl tire (~1.42 m/rev)
+// Base roll-out circumference in mm; fine-tunable on-device via Settings -> SPEED multiplier (FRAM).
+constexpr uint32_t        HALL_WHEEL_CIRCUMFERENCE_MM = 1420UL;    // ~90/90-12 CityEl tire (~1.42 m/rev base)
 constexpr uint16_t        HALL_PULSES_PER_REV         = 1U;        // Magnets/pulses per full wheel revolution
 constexpr uint32_t        HALL_DEBOUNCE_US            = 2000UL;    // 2 ms noise/bounce blanking (up to 500 Hz)
 constexpr uint32_t        HALL_STALE_TIMEOUT_US       = 2500000UL; // Zero speed after 2.5s without wheel pulses
 constexpr HallTriggerEdge HALL_TRIGGER_EDGE           = HallTriggerEdge::RISING_EDGE;
+
+// User-adjustable Speed & Odometer Multiplier stored in FRAM (permille: 1000 = 1.000x = 100.0%)
+constexpr uint16_t        SPEED_MULTIPLIER_PERMILLE_MIN     = 250U;   // 0.250x (25.0%)
+constexpr uint16_t        SPEED_MULTIPLIER_PERMILLE_MAX     = 2500U;  // 2.500x (250.0%)
+constexpr uint16_t        SPEED_MULTIPLIER_PERMILLE_STEP    = 5U;     // 0.005x (0.5%) fine step
+constexpr uint16_t        SPEED_MULTIPLIER_PERMILLE_FAST    = 25U;    // 0.025x (2.5%) accelerated hold step
+constexpr uint16_t        DEFAULT_SPEED_MULTIPLIER_PERMILLE = 1000U;  // 1.000x (100.0%)
 
 // --- 5. JK-BMS Interface & Thermal Limits ---
 // Select JK-BMS physical interface: false = RS485 UART, true = TWAI CAN (250 kbps)

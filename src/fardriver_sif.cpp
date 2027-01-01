@@ -9,6 +9,7 @@ namespace {
 
 uint64_t last_pkt_us = 0;
 uint32_t last_handled_seq = 0;
+float last_raw_speed_f = 0.0f;
 
 portMUX_TYPE sif_mux = portMUX_INITIALIZER_UNLOCKED;
 uint8_t sif_rx_buf[12];
@@ -103,12 +104,20 @@ bool update(CityElState &car) {
     }
     portEXIT_CRITICAL(&sif_mux);
 
+    uint16_t mult_pm = constrain(
+        car.speed_multiplier_permille,
+        SPEED_MULTIPLIER_PERMILLE_MIN,
+        SPEED_MULTIPLIER_PERMILLE_MAX
+    );
+    float mult = static_cast<float>(mult_pm) * 0.001f;
+
     if (has_new_pkt) {
         last_handled_seq = seq;
 
-        // 1. Decode Speed (Bytes 7 & 8 Big-Endian)
+        // 1. Decode Speed (Bytes 7 & 8 Big-Endian) and apply user speed multiplier
         uint16_t raw_spd = ((uint16_t)pkt[7] << 8) | pkt[8];
-        float speed_f    = (float)raw_spd / FARD_SPEED_DIVISOR;
+        last_raw_speed_f = (float)raw_spd / FARD_SPEED_DIVISOR;
+        float speed_f    = last_raw_speed_f * mult;
         uint8_t new_spd  = (uint8_t)constrain(roundf(speed_f), 0, 99);
 
         // 2. Trapezoidal Odometer Integration using exact ISR packet timestamps
@@ -169,11 +178,19 @@ bool update(CityElState &car) {
 
     // 7. Stale Signal Watchdog: drop speed to 0 km/h if no SIF packet for > SIF_STALE_TIMEOUT_US
     if (last_pkt_us > 0 && now_us > last_pkt_us && (now_us - last_pkt_us > SIF_STALE_TIMEOUT_US)) {
+        last_raw_speed_f = 0.0f;
         if (car.speed_kmh != 0) {
             car.speed_kmh = 0;
             changed       = true;
         }
         CityElOdometer::flush();
+    } else if (!has_new_pkt && last_pkt_us > 0) {
+        // Reflect live Settings -> SPEED multiplier tweaks immediately between SIF frames
+        uint8_t rescaled_spd = (uint8_t)constrain(roundf(last_raw_speed_f * mult), 0, 99);
+        if (rescaled_spd != car.speed_kmh) {
+            car.speed_kmh = rescaled_spd;
+            changed       = true;
+        }
     }
 
     return changed;

@@ -224,4 +224,24 @@ namespace CityElIcons {
         d.drawLine(x + 22, y + 8, x + 16, y + 15, col);
         d.drawLine(x + 21, y + 8, x + 16, y + 14, col);
     }
+
+    // 15. Speedometer Dial Icon (32x32) for Speed Multiplier Tab in Settings Modal
+    inline void drawSpeedometerIcon(Adafruit_GFX &d, int16_t x, int16_t y, uint16_t col) {
+        int16_t cx = x + 16, cy = y + 22;
+        // 2-px semicircular upper gauge arch + flat base
+        d.drawCircleHelper(cx, cy, 14, 0x03, col);
+        d.drawCircleHelper(cx, cy, 13, 0x03, col);
+        d.drawFastHLine(cx - 14, cy,     29, col);
+        d.drawFastHLine(cx - 14, cy + 1, 29, col);
+        // Major dial ticks (left, top-left, top, top-right, right)
+        d.drawFastHLine(cx - 12, cy - 3, 3, col);
+        d.drawLine(cx - 9, cy - 10, cx - 7, cy - 8, col);
+        d.drawFastVLine(cx, cy - 12, 3, col);
+        d.drawLine(cx + 9, cy - 10, cx + 7, cy - 8, col);
+        d.drawFastHLine(cx + 10, cy - 3, 3, col);
+        // Pivot hub & angled pointer needle
+        d.fillCircle(cx, cy - 1, 2, col);
+        d.drawLine(cx,     cy - 1, cx + 6, cy - 10, col);
+        d.drawLine(cx + 1, cy - 1, cx + 7, cy - 10, col);
+    }
 }

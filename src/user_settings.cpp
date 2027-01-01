@@ -14,11 +14,14 @@
 
 namespace {
 
-constexpr uint16_t SETTINGS_MAGIC      = 0xCE51U; // "CityEl Settings"
-constexpr uint8_t  SETTINGS_VERSION_V1 = 1U;      // Sound + 10-step Brightness
-constexpr uint8_t  SETTINGS_VERSION_V2 = 2U;      // Sound + 10-step Brightness + Volume
-constexpr uint8_t  SETTINGS_VERSION    = 3U;      // Sound + 20-step Granular Brightness + Volume
-constexpr uint32_t ODO_EDIT_TIMEOUT_MS = 30000UL; // 30s idle timeout while actively editing odometer digits
+constexpr uint16_t SETTINGS_MAGIC         = 0xCE51U; // "CityEl Settings"
+constexpr uint8_t  SETTINGS_VERSION_V1    = 1U;      // Sound + 10-step Brightness
+constexpr uint8_t  SETTINGS_VERSION_V2    = 2U;      // Sound + 10-step Brightness + Volume
+constexpr uint8_t  SETTINGS_VERSION_V3    = 3U;      // Sound + 20-step Granular Brightness + Volume
+constexpr uint8_t  SETTINGS_VERSION       = 4U;      // + Speed Multiplier (permille, 0.250x..2.500x)
+constexpr uint32_t SPEED_CALIB_TIMEOUT_MS = 20000UL; // 20s idle timeout while comparing speed vs. GPS
+constexpr uint32_t SPEED_FAST_HOLD_MS     = 1500UL;  // Accelerate to 0.025x steps after 1.5s continuous hold
+constexpr uint32_t ODO_EDIT_TIMEOUT_MS    = 30000UL; // 30s idle timeout while actively editing odometer digits
 constexpr uint32_t ODO_DIGIT_WEIGHT[7] = {
     1000000UL, // digit 0: 100,000 km
     100000UL,  // digit 1:  10,000 km
@@ -35,7 +38,7 @@ struct SettingsRecord {
     uint8_t  blinker_sound;
     uint8_t  frontlight_level;
     uint8_t  sound_volume_level;
-    uint8_t  reserved[2];
+    uint16_t speed_multiplier_permille;
     uint32_t sequence;
     uint32_t crc;
 };
@@ -50,11 +53,13 @@ bool fram_online = false;
 bool nvs_dirty = false;
 Preferences settings_prefs;
 
-BlinkerSound saved_blinker_sound = DEFAULT_BLINKER_SOUND;
-uint8_t saved_sound_volume_level = DEFAULT_SOUND_VOLUME_LEVEL;
-uint8_t saved_frontlight_level   = DEFAULT_FRONT_LIGHT_LEVEL;
-uint32_t current_sequence        = 0;
-uint32_t last_menu_activity_ms   = 0;
+BlinkerSound saved_blinker_sound             = DEFAULT_BLINKER_SOUND;
+uint8_t saved_sound_volume_level             = DEFAULT_SOUND_VOLUME_LEVEL;
+uint8_t saved_frontlight_level               = DEFAULT_FRONT_LIGHT_LEVEL;
+uint16_t saved_speed_multiplier_permille     = DEFAULT_SPEED_MULTIPLIER_PERMILLE;
+uint32_t current_sequence                    = 0;
+uint32_t last_menu_activity_ms               = 0;
+uint32_t speed_hold_since_ms                 = 0;
 
 uint32_t calcRecordCrc(const SettingsRecord &rec) {
     uint32_t crc = esp_rom_crc32_le(
@@ -94,7 +99,7 @@ uint8_t sanitizeBrightnessLevel(uint8_t raw) {
 }
 
 uint8_t extractBrightnessLevel(const SettingsRecord &rec) {
-    if (rec.version < SETTINGS_VERSION) {
+    if (rec.version < SETTINGS_VERSION_V3) {
         // Map legacy 0..10 brightness steps to closest PWM duties on the 0..20 curve
         constexpr uint8_t V2_TO_V3_MAP[11] = {
             0, 7, 9, 11, 12, 14, 15, 17, 18, 19, 20
@@ -104,15 +109,35 @@ uint8_t extractBrightnessLevel(const SettingsRecord &rec) {
     return sanitizeBrightnessLevel(rec.frontlight_level);
 }
 
-SettingsRecord buildRecord(BlinkerSound sound, uint8_t volume_level, uint8_t light_level, uint32_t seq) {
+uint16_t sanitizeSpeedMultiplierPermille(uint16_t raw) {
+    if (raw < SPEED_MULTIPLIER_PERMILLE_MIN || raw > SPEED_MULTIPLIER_PERMILLE_MAX) {
+        return DEFAULT_SPEED_MULTIPLIER_PERMILLE;
+    }
+    uint16_t snapped = static_cast<uint16_t>(
+        ((raw + (SPEED_MULTIPLIER_PERMILLE_STEP / 2U)) / SPEED_MULTIPLIER_PERMILLE_STEP) *
+        SPEED_MULTIPLIER_PERMILLE_STEP
+    );
+    return constrain(snapped, SPEED_MULTIPLIER_PERMILLE_MIN, SPEED_MULTIPLIER_PERMILLE_MAX);
+}
+
+uint16_t extractSpeedMultiplierPermille(const SettingsRecord &rec) {
+    if (rec.version < SETTINGS_VERSION) {
+        return DEFAULT_SPEED_MULTIPLIER_PERMILLE;
+    }
+    return sanitizeSpeedMultiplierPermille(rec.speed_multiplier_permille);
+}
+
+SettingsRecord buildRecord(BlinkerSound sound, uint8_t volume_level, uint8_t light_level,
+                           uint16_t speed_mult_permille, uint32_t seq) {
     SettingsRecord rec = {};
-    rec.magic              = SETTINGS_MAGIC;
-    rec.version            = SETTINGS_VERSION;
-    rec.blinker_sound      = static_cast<uint8_t>(sound);
-    rec.frontlight_level   = sanitizeBrightnessLevel(light_level);
-    rec.sound_volume_level = sanitizeVolumeLevel(volume_level);
-    rec.sequence           = seq;
-    rec.crc                = calcRecordCrc(rec);
+    rec.magic                     = SETTINGS_MAGIC;
+    rec.version                   = SETTINGS_VERSION;
+    rec.blinker_sound             = static_cast<uint8_t>(sound);
+    rec.frontlight_level          = sanitizeBrightnessLevel(light_level);
+    rec.sound_volume_level        = sanitizeVolumeLevel(volume_level);
+    rec.speed_multiplier_permille = sanitizeSpeedMultiplierPermille(speed_mult_permille);
+    rec.sequence                  = seq;
+    rec.crc                       = calcRecordCrc(rec);
     return rec;
 }
 
@@ -164,7 +189,8 @@ void writeRecordToStorage(const SettingsRecord &rec) {
 
     if (saved_ok) {
         uint8_t lvl = sanitizeBrightnessLevel(rec.frontlight_level);
-        Serial.printf("[CFG] Saved settings (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u, seq=%lu)\n",
+        uint16_t spd_pm = sanitizeSpeedMultiplierPermille(rec.speed_multiplier_permille);
+        Serial.printf("[CFG] Saved settings (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux (seq=%lu)\n",
                       fram_online ? "FRAM" : "NVS",
                       rec.blinker_sound == static_cast<uint8_t>(BlinkerSound::C64_BLIP)
                           ? "C64_BLIP" : "RELAY_CLICK",
@@ -172,6 +198,8 @@ void writeRecordToStorage(const SettingsRecord &rec) {
                       FRONT_LIGHT_LEVEL_LABELS[lvl],
                       static_cast<unsigned>(lvl),
                       static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL),
+                      static_cast<unsigned>(spd_pm / 1000U),
+                      static_cast<unsigned>(spd_pm % 1000U),
                       static_cast<unsigned long>(rec.sequence));
     }
 }
@@ -180,7 +208,8 @@ void persistCurrentSettings(bool immediate_even_if_nvs) {
     current_sequence++;
     if (fram_online || immediate_even_if_nvs) {
         SettingsRecord rec = buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_speed_multiplier_permille, current_sequence);
         writeRecordToStorage(rec);
     } else {
         // Defer flash writes until settings popup closes (or power-loss flush) to avoid NVS wear on key repeat
@@ -193,9 +222,10 @@ void persistCurrentSettings(bool immediate_even_if_nvs) {
 namespace CityElSettings {
 
 void syncToState(CityElState &car) {
-    car.blinker_sound      = saved_blinker_sound;
-    car.sound_volume_level = saved_sound_volume_level;
-    car.frontlight_level   = saved_frontlight_level;
+    car.blinker_sound             = saved_blinker_sound;
+    car.sound_volume_level        = saved_sound_volume_level;
+    car.frontlight_level          = saved_frontlight_level;
+    car.speed_multiplier_permille = saved_speed_multiplier_permille;
     CityElAudio::setBlinkerSound(saved_blinker_sound);
     CityElAudio::setVolumeLevel(saved_sound_volume_level);
 }
@@ -226,61 +256,73 @@ void begin(CityElState &car) {
     if (validA && validB) {
         const SettingsRecord &winner =
             (static_cast<int32_t>(slotA.sequence - slotB.sequence) >= 0) ? slotA : slotB;
-        saved_blinker_sound      = sanitizeBlinkerSound(winner.blinker_sound);
-        saved_sound_volume_level = extractVolumeLevel(winner);
-        saved_frontlight_level   = extractBrightnessLevel(winner);
-        current_sequence         = winner.sequence;
+        saved_blinker_sound             = sanitizeBlinkerSound(winner.blinker_sound);
+        saved_sound_volume_level        = extractVolumeLevel(winner);
+        saved_frontlight_level          = extractBrightnessLevel(winner);
+        saved_speed_multiplier_permille = extractSpeedMultiplierPermille(winner);
+        current_sequence                = winner.sequence;
 
         if (memcmp(&slotA, &slotB, sizeof(SettingsRecord)) != 0 || winner.version != SETTINGS_VERSION) {
             SettingsRecord repaired = buildRecord(
-                saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
+                saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+                saved_speed_multiplier_permille, current_sequence);
             writeRecordToStorage(repaired);
         }
     } else if (validA) {
-        saved_blinker_sound      = sanitizeBlinkerSound(slotA.blinker_sound);
-        saved_sound_volume_level = extractVolumeLevel(slotA);
-        saved_frontlight_level   = extractBrightnessLevel(slotA);
-        current_sequence         = slotA.sequence;
+        saved_blinker_sound             = sanitizeBlinkerSound(slotA.blinker_sound);
+        saved_sound_volume_level        = extractVolumeLevel(slotA);
+        saved_frontlight_level          = extractBrightnessLevel(slotA);
+        saved_speed_multiplier_permille = extractSpeedMultiplierPermille(slotA);
+        current_sequence                = slotA.sequence;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_speed_multiplier_permille, current_sequence));
     } else if (validB) {
-        saved_blinker_sound      = sanitizeBlinkerSound(slotB.blinker_sound);
-        saved_sound_volume_level = extractVolumeLevel(slotB);
-        saved_frontlight_level   = extractBrightnessLevel(slotB);
-        current_sequence         = slotB.sequence;
+        saved_blinker_sound             = sanitizeBlinkerSound(slotB.blinker_sound);
+        saved_sound_volume_level        = extractVolumeLevel(slotB);
+        saved_frontlight_level          = extractBrightnessLevel(slotB);
+        saved_speed_multiplier_permille = extractSpeedMultiplierPermille(slotB);
+        current_sequence                = slotB.sequence;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_speed_multiplier_permille, current_sequence));
     } else {
-        saved_blinker_sound      = DEFAULT_BLINKER_SOUND;
-        saved_sound_volume_level = DEFAULT_SOUND_VOLUME_LEVEL;
-        saved_frontlight_level   = DEFAULT_FRONT_LIGHT_LEVEL;
-        current_sequence         = 1;
+        saved_blinker_sound             = DEFAULT_BLINKER_SOUND;
+        saved_sound_volume_level        = DEFAULT_SOUND_VOLUME_LEVEL;
+        saved_frontlight_level          = DEFAULT_FRONT_LIGHT_LEVEL;
+        saved_speed_multiplier_permille = DEFAULT_SPEED_MULTIPLIER_PERMILLE;
+        current_sequence                = 1;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence));
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_speed_multiplier_permille, current_sequence));
     }
 
     car.settings_mode = SettingsMode::NONE;
     syncToState(car);
-    Serial.printf("[CFG] Initialized (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u)\n",
+    Serial.printf("[CFG] Initialized (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux\n",
                   fram_online ? "FRAM" : "NVS",
                   saved_blinker_sound == BlinkerSound::C64_BLIP ? "C64_BLIP" : "RELAY_CLICK",
                   static_cast<unsigned>(saved_sound_volume_level * 10U),
                   FRONT_LIGHT_LEVEL_LABELS[saved_frontlight_level],
                   static_cast<unsigned>(saved_frontlight_level),
-                  static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL));
+                  static_cast<unsigned>(FRONT_LIGHT_MAX_LEVEL),
+                  static_cast<unsigned>(saved_speed_multiplier_permille / 1000U),
+                  static_cast<unsigned>(saved_speed_multiplier_permille % 1000U));
 }
 
 void close(CityElState &car) {
     car.settings_mode   = SettingsMode::NONE;
     car.odo_edit_active = false;
     car.odo_edit_digit  = 0;
+    speed_hold_since_ms = 0;
     flush();
 }
 
 void flush() {
     if (!fram_online && nvs_dirty) {
         SettingsRecord rec = buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level, current_sequence);
+            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_speed_multiplier_permille, current_sequence);
         writeRecordToStorage(rec);
     }
 }
@@ -291,7 +333,7 @@ bool update(CityElState &car) {
     uint32_t now = millis();
     bool changed = false;
 
-    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> SOUND_VOLUME -> BRIGHTNESS -> ODOMETER -> NONE
+    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> SOUND_VOLUME -> BRIGHTNESS -> SPEED_CALIB -> ODOMETER -> NONE
     //    (If pressed mid-edit on ODOMETER, cancels unsaved digit edits and closes cleanly)
     if (CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
         if (car.clock_set_mode != ClockSetMode::NONE) {
@@ -308,10 +350,15 @@ bool update(CityElState &car) {
             car.settings_mode = SettingsMode::BRIGHTNESS;
             last_menu_activity_ms = now;
         } else if (car.settings_mode == SettingsMode::BRIGHTNESS) {
+            car.settings_mode   = SettingsMode::SPEED_CALIB;
+            speed_hold_since_ms = 0;
+            last_menu_activity_ms = now;
+        } else if (car.settings_mode == SettingsMode::SPEED_CALIB) {
             car.settings_mode   = SettingsMode::ODOMETER;
             car.odo_edit_active = false;
             car.odo_edit_digit  = 0;
             car.odo_edit_tenths = ((car.odometer_km % 1000000UL) * 10UL) + (car.odo_tenths % 10U);
+            speed_hold_since_ms = 0;
             last_menu_activity_ms = now;
         } else {
             close(car);
@@ -324,9 +371,12 @@ bool update(CityElState &car) {
     }
 
     // 2. Auto-close settings popup after inactivity timeout (cancels unsaved odometer edit safely)
-    uint32_t timeout_ms = (car.settings_mode == SettingsMode::ODOMETER && car.odo_edit_active)
-                        ? ODO_EDIT_TIMEOUT_MS
-                        : SETTINGS_MENU_TIMEOUT_MS;
+    uint32_t timeout_ms = SETTINGS_MENU_TIMEOUT_MS;
+    if (car.settings_mode == SettingsMode::ODOMETER && car.odo_edit_active) {
+        timeout_ms = ODO_EDIT_TIMEOUT_MS;
+    } else if (car.settings_mode == SettingsMode::SPEED_CALIB) {
+        timeout_ms = SPEED_CALIB_TIMEOUT_MS;
+    }
     if (now - last_menu_activity_ms >= timeout_ms) {
         close(car);
         return true;
@@ -443,6 +493,50 @@ bool update(CityElState &car) {
             changed = true;
         } else if (up || down) {
             // Keep popup alive even if already clamped at 0% or 100%
+            last_menu_activity_ms = now;
+        }
+    } else if (car.settings_mode == SettingsMode::SPEED_CALIB) {
+        bool raw_held = (digitalRead(BTN_UP_PIN) == LOW) || (digitalRead(BTN_DOWN_PIN) == LOW);
+        if (!raw_held) {
+            speed_hold_since_ms = 0;
+        } else if (speed_hold_since_ms == 0) {
+            speed_hold_since_ms = now;
+        }
+
+        bool up   = CityElButtons::pressed(BTN_UP_PIN, 450, 110);
+        bool down = CityElButtons::pressed(BTN_DOWN_PIN, 450, 110);
+        bool fast_step = (speed_hold_since_ms != 0) && ((now - speed_hold_since_ms) >= SPEED_FAST_HOLD_MS);
+        uint16_t step = fast_step ? SPEED_MULTIPLIER_PERMILLE_FAST : SPEED_MULTIPLIER_PERMILLE_STEP;
+
+        if (up && saved_speed_multiplier_permille < SPEED_MULTIPLIER_PERMILLE_MAX) {
+            uint16_t next_val = saved_speed_multiplier_permille + step;
+            if (fast_step) {
+                next_val = static_cast<uint16_t>((next_val / step) * step);
+            }
+            if (next_val > SPEED_MULTIPLIER_PERMILLE_MAX) {
+                next_val = SPEED_MULTIPLIER_PERMILLE_MAX;
+            }
+            saved_speed_multiplier_permille = next_val;
+            car.speed_multiplier_permille   = saved_speed_multiplier_permille;
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        } else if (down && saved_speed_multiplier_permille > SPEED_MULTIPLIER_PERMILLE_MIN) {
+            uint16_t next_val = (saved_speed_multiplier_permille > SPEED_MULTIPLIER_PERMILLE_MIN + step)
+                              ? static_cast<uint16_t>(saved_speed_multiplier_permille - step)
+                              : SPEED_MULTIPLIER_PERMILLE_MIN;
+            if (fast_step && next_val > SPEED_MULTIPLIER_PERMILLE_MIN) {
+                next_val = static_cast<uint16_t>(((next_val + step - 1U) / step) * step);
+            }
+            if (next_val < SPEED_MULTIPLIER_PERMILLE_MIN) {
+                next_val = SPEED_MULTIPLIER_PERMILLE_MIN;
+            }
+            saved_speed_multiplier_permille = next_val;
+            car.speed_multiplier_permille   = saved_speed_multiplier_permille;
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        } else if (up || down) {
             last_menu_activity_ms = now;
         }
     }

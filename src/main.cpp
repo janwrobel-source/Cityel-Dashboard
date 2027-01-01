@@ -110,14 +110,16 @@ bool isBodyEqual(const CityElState &a, const CityElState &b) {
     if (a.power_off != b.power_off) return false;
     if (a.settings_mode != b.settings_mode) return false;
     if (a.settings_mode != SettingsMode::NONE) {
-        return a.blinker_sound      == b.blinker_sound &&
-               a.sound_volume_level == b.sound_volume_level &&
-               a.frontlight_level   == b.frontlight_level &&
-               a.odo_edit_active    == b.odo_edit_active &&
-               a.odo_edit_digit     == b.odo_edit_digit &&
-               a.odo_edit_tenths    == b.odo_edit_tenths &&
-               a.odometer_km        == b.odometer_km &&
-               a.odo_tenths         == b.odo_tenths &&
+        return a.blinker_sound             == b.blinker_sound &&
+               a.sound_volume_level        == b.sound_volume_level &&
+               a.frontlight_level          == b.frontlight_level &&
+               a.speed_multiplier_permille == b.speed_multiplier_permille &&
+               a.odo_edit_active           == b.odo_edit_active &&
+               a.odo_edit_digit            == b.odo_edit_digit &&
+               a.odo_edit_tenths           == b.odo_edit_tenths &&
+               a.odometer_km               == b.odometer_km &&
+               a.odo_tenths                == b.odo_tenths &&
+               (a.settings_mode != SettingsMode::SPEED_CALIB || a.speed_kmh == b.speed_kmh) &&
                (a.settings_mode != SettingsMode::ODOMETER || (a.speed_kmh == 0) == (b.speed_kmh == 0));
     }
     return a.speed_kmh      == b.speed_kmh &&
@@ -398,17 +400,17 @@ void setup() {
                   static_cast<unsigned long>(EPD_SPI_CLOCK_HZ / 1000000UL),
                   static_cast<unsigned long>(EPD_IDLE_POWEROFF_MS));
 
-    // 4. Initialize Vehicle Subsystems
+    // 4. Initialize Vehicle Subsystems (load FRAM settings before speedometer startup log)
     CityElRTC::begin(car);
     CityElOdometer::begin(car);
+    CityElAudio::begin(AUDIO_CLICK_VOLUME);
+    CityElSettings::begin(car);
     if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
         CityElHallSpeedo::begin(car);
     } else {
         CityElFarDriver::begin(car);
     }
     CityElHarness::begin(car);
-    CityElAudio::begin(AUDIO_CLICK_VOLUME);
-    CityElSettings::begin(car);
     CityElBMS::begin();
     CityElDemo::begin(car, false);
 

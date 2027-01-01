@@ -1,6 +1,6 @@
 # CityEl Dashboard — User Guide
 
-This guide explains how to set the **24-hour clock**, choose the **turn-signal sound**, adjust **sound volume**, set the **panel frontlight LED brightness**, and initialize the **odometer mileage** (when replacing an existing dashboard) using the buttons on the CrowPanel 5.79" E-Paper display.
+This guide explains how to set the **24-hour clock**, choose the **turn-signal sound**, adjust **sound volume**, set the **panel frontlight LED brightness**, calibrate the **speed & odometer multiplier**, and initialize the **odometer mileage** (when replacing an existing dashboard) using the buttons on the CrowPanel 5.79" E-Paper display.
 
 ---
 
@@ -10,9 +10,9 @@ Along the edge of the CrowPanel 5.79" unit are two push-buttons and a 3-way rock
 
 | Control | Function in Normal Driving Mode |
 | :--- | :--- |
-| **`MENU` button** | Opens the **Settings** window and steps through **`SOUND`** $\rightarrow$ **`VOLUME`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`ODO`** $\rightarrow$ **Done** |
+| **`MENU` button** | Opens the **Settings** window and steps through **`SOUND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`SPEED`** $\rightarrow$ **`ODO`** $\rightarrow$ **Done** |
 | **Rocker `CONF` (center push)** | Starts **Clock Setting** (**`HOURS`** $\rightarrow$ **`MINUTES`** $\rightarrow$ **Save**), confirms/closes Settings, or unlocks & steps digits on **`ODO`** |
-| **Rocker `UP` / `DOWN`** | Adjusts the currently active setting (hours, minutes, sound choice, volume, LED brightness, or highlighted odometer digit) |
+| **Rocker `UP` / `DOWN`** | Adjusts the currently active setting (hours, minutes, sound choice, volume, LED brightness, speed multiplier, or highlighted odometer digit) |
 | **`EXIT` button (short tap)** | Immediately closes Clock Setting or the Settings window (and cancels any unsaved **`ODO`** edit) |
 | **`EXIT` button (hold 1 s)** | Enters or exits **Bench Demo Mode** |
 
@@ -96,18 +96,36 @@ Normally, the panel illumination LEDs turn on automatically whenever the vehicle
    - Selecting **`OFF (0%)`** keeps the panel LEDs completely dark even when vehicle lights are on.
    - Every adjustment is **saved immediately to FRAM**, so your preferred brightness is remembered permanently.
 4. **Continue or Finish:**
-   - Tap **`MENU`** to continue to **`ODO`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **10 seconds** without touching any buttons.
+   - Tap **`MENU`** to continue to **`SPEED`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **10 seconds** without touching any buttons.
    - The Settings card closes with a clean full E-Paper refresh, and the panel LEDs return to normal vehicle-light control (staying on if your parking/headlights are on, or turning off if vehicle lights are off).
 
 ---
 
-## 6. Setting Initial Odometer Mileage (`ODO` — Dashboard Replacement Only)
+## 6. Calibrating the Speed & Odometer Multiplier (`SPEED`)
+
+The **`SPEED`** multiplier scales both the **displayed speed (`km/h`)** and **accumulated odometer distance** across **`0.250x` – `2.500x` (`25.0%` – `250.0%`, default `1.000x` / `0.0%`)**, allowing fine calibration for tire size, tire pressure, tread wear, or alternate wheel-magnet counts without recompiling firmware.
+
+### Step-by-Step
+1. **Open the `SPEED` Tab:**
+   - From the normal dashboard, tap **`MENU` four times** (**`SOUND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`SPEED`**).
+   - The card displays the active multiplier (e.g. **`1.000x`**), signed percentage offset (**`0.0%`**, **`+4.5%`**, **`-2.0%`**), a center-zero calibration bar, and a **live speed & effective sensor readout** (e.g. **`Live: 45 km/h  (Eff: 1420 mm/rev)`** in wheel Hall-sensor mode).
+2. **Adjust the Multiplier (`0.250x` – `2.500x`):**
+   - Tap **`UP`** or **`DOWN`** on the rocker switch for **fine `0.005x` (`0.5%`, `~7 mm/rev`) steps**.
+   - **Hold `UP` or `DOWN` for 1.5 seconds** to accelerate automatically to **`0.025x` (`2.5%`) steps** for large ratio changes (for example, `0.500x` when using 2 wheel magnets instead of 1).
+   - Example GPS calibration: if the dashboard shows `45 km/h` while GPS shows `47 km/h`, increase the multiplier by $+4.5\%$ (`47 / 45 = 1.044`) to **`1.045x`**.
+   - Every adjustment updates the live `km/h` readout immediately and is **saved automatically to FRAM**.
+3. **Continue or Finish:**
+   - Tap **`MENU`** to move to **`ODO`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **20 seconds** for the card to close automatically.
+
+---
+
+## 7. Setting Initial Odometer Mileage (`ODO` — Dashboard Replacement Only)
 
 > **Important:** As shown on the **`ODO`** screen (*"Only use to set correct mileage when replacing an old dashboard."*), this option is intended solely for transferring your vehicle's true accumulated mileage when installing or replacing a dashboard. To prevent accidental edits, **`ODO` opens in a locked state** and can only be unlocked while the vehicle is stationary (`0 km/h`).
 
 ### Step-by-Step
 1. **Open the `ODO` Tab:**
-   - With the vehicle stopped (`0 km/h`), tap **`MENU` four times** (**`SOUND`** $\rightarrow$ **`VOLUME`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`ODO`**).
+   - With the vehicle stopped (`0 km/h`), tap **`MENU` five times** (**`SOUND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`SPEED`** $\rightarrow$ **`ODO`**).
    - The current mileage (`000000.0` – `999999.9 km`) and the dashboard-replacement advisory note are displayed in locked view (**`Press CONF to unlock mileage editor`**).
 2. **Unlock Digit-by-Digit Editor:**
    - Press **`CONF`** once.
@@ -121,7 +139,7 @@ Normally, the panel illumination LEDs turn on automatically whenever the vehicle
 
 ---
 
-## 7. Bench Demo Mode (Testing Without Vehicle Signals)
+## 8. Bench Demo Mode (Testing Without Vehicle Signals)
 
 For bench demonstrations or showroom testing without affecting real vehicle data:
 
