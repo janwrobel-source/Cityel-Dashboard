@@ -52,9 +52,13 @@ enum class HallTriggerEdge : uint8_t {
 // Wheel Hall-sensor parameters (used when SPEED_SOURCE == SpeedSource::HALL_SENSOR)
 // Base roll-out circumference in mm; fine-tunable on-device via Settings -> SPEED multiplier (FRAM).
 constexpr uint32_t        HALL_WHEEL_CIRCUMFERENCE_MM = 1420UL;    // ~90/90-12 CityEl tire (~1.42 m/rev base)
-constexpr uint16_t        HALL_PULSES_PER_REV         = 1U;        // Magnets/pulses per full wheel revolution
-constexpr uint32_t        HALL_DEBOUNCE_US            = 2000UL;    // 2 ms noise/bounce blanking (up to 500 Hz)
+constexpr uint16_t        HALL_PULSES_PER_REV         = 4U;        // 4 magnets/pulses per full final-output-axle revolution
+constexpr uint32_t        HALL_MIN_PULSE_US           = 700UL;     // 0.7 ms min active magnet dwell (rejects motor-PWM/EMI spikes)
+constexpr uint32_t        HALL_MIN_GAP_US             = 3500UL;    // 3.5 ms min inactive gap (rejects trailing-edge PC817 slew bounce)
+constexpr uint32_t        HALL_DEBOUNCE_US            = 10000UL;   // 10 ms min leading-edge period (~128 km/h single-interval cap)
 constexpr uint32_t        HALL_STALE_TIMEOUT_US       = 2500000UL; // Zero speed after 2.5s without wheel pulses
+constexpr float           HALL_SPEED_EMA_TAU_MS       = 250.0f;    // 250 ms low-pass smoothing time constant
+constexpr float           HALL_SPEED_HYSTERESIS_KMH   = 0.25f;     // +/-0.25 km/h integer boundary deadband to prevent digit chatter
 constexpr HallTriggerEdge HALL_TRIGGER_EDGE           = HallTriggerEdge::RISING_EDGE;
 
 // User-adjustable Speed & Odometer Multiplier stored in FRAM (permille: 1000 = 1.000x = 100.0%)
@@ -136,14 +140,15 @@ constexpr float        SOUND_VOLUME_LEVEL_SCALE[SOUND_VOLUME_MAX_LEVEL + 1] = {
 };
 constexpr BlinkerSound DEFAULT_BLINKER_SOUND         = BlinkerSound::RELAY_CLICK;
 constexpr bool         ENABLE_BLINKER_SOUND_BUTTON   = true;  // Enable MENU settings button (Sound, Volume & LED Brightness)
-constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS      = 10000UL; // Auto-close settings popup after 10s idle
+constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS      = 30000UL; // Auto-close settings popup after 30s idle
 constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR     = 0x0040;  // 16-byte SettingsRecord Slot A (odometer uses 0x0000..0x000F)
 constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR     = 0x0050;  // 16-byte SettingsRecord Slot B
 constexpr bool         ENABLE_POWER_DOWN_SOUND       = true;  // Play random shutdown sound (#9 or #13) on power-off
 constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-down sound on brief key-flicks (<30s)
 
 // --- 7. E-Paper Partial Refresh Driver Mode, Scheduling & Bench Demo ---
-// Select E-Paper partial-refresh driver strategy via EPD_PARTIAL_DRIVER_MODE (or -DEPD_PARTIAL_DRIVER_MODE=...):
+// Both partial-refresh driver strategies are compiled in and switchable live in Settings -> EINK (saved in FRAM).
+// EPD_PARTIAL_DRIVER_MODE selects the factory-default mode before any preference is saved:
 //   EPD_PARTIAL_MODE_OTP_KEEPALIVE   (1) - SSD1683 factory temperature-compensated OTP partial LUT
 //                                          with HV charge-pump keep-alive during active bursts.
 //   EPD_PARTIAL_MODE_CUSTOM_FAST_LUT (2) - Custom temperature-compensated 227-byte fast differential
@@ -160,6 +165,16 @@ constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-d
     (EPD_PARTIAL_DRIVER_MODE != EPD_PARTIAL_MODE_CUSTOM_FAST_LUT)
 #error "EPD_PARTIAL_DRIVER_MODE must be EPD_PARTIAL_MODE_OTP_KEEPALIVE (1) or EPD_PARTIAL_MODE_CUSTOM_FAST_LUT (2)"
 #endif
+
+enum class EpdPartialMode : uint8_t {
+    OTP_KEEPALIVE   = EPD_PARTIAL_MODE_OTP_KEEPALIVE,
+    CUSTOM_FAST_LUT = EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
+};
+
+constexpr EpdPartialMode DEFAULT_EPD_PARTIAL_MODE =
+    (EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT)
+        ? EpdPartialMode::CUSTOM_FAST_LUT
+        : EpdPartialMode::OTP_KEEPALIVE;
 
 constexpr uint32_t EPD_SPI_CLOCK_HZ             = 16000000UL; // 16 MHz SPI write clock (4x faster than GxEPD2 4 MHz default; SSD1683 max is 20 MHz)
 constexpr uint32_t EPD_IDLE_POWEROFF_MS         = 1500UL;     // Auto-call display.powerOff() 1.5s after blinking/updates stop

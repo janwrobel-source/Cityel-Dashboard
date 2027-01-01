@@ -6,6 +6,7 @@
 #include "dashboard_icons.h"
 #include "dashboard_renderer.h"
 #include "cityel_logo.h"
+#include "rtc_clock.h"
 
 namespace {
 
@@ -394,6 +395,39 @@ void drawSoundOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_
     display.setTextColor(GxEPD_BLACK);
 }
 
+void drawEpdOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
+                       const char *title, const char *tag, bool selected) {
+    uint16_t fg = selected ? GxEPD_WHITE : GxEPD_BLACK;
+    if (selected) {
+        display.fillRoundRect(x, y, w, h, 6, GxEPD_BLACK);
+    } else {
+        display.drawRoundRect(x, y, w, h, 6, GxEPD_BLACK);
+        display.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 5, GxEPD_BLACK);
+    }
+
+    int16_t cy = y + h / 2;
+    if (selected) {
+        display.fillTriangle(x + 12, cy - 6, x + 12, cy + 6, x + 21, cy, fg);
+    }
+    CityElIcons::drawEpdWaveformIcon(display, x + 26, cy - 12, fg);
+
+    display.setFont(&FreeSansBold12pt7b);
+    display.setTextColor(fg);
+    int16_t bx = 0, by = 0;
+    uint16_t tw = 0, th = 0;
+    display.getTextBounds("A", 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + 56, cy - static_cast<int16_t>(th / 2) - by);
+    display.print(title);
+
+    display.setFont(&FreeSansBold9pt7b);
+    display.getTextBounds(tag, 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + w - static_cast<int16_t>(tw) - 14 - bx,
+                      cy - static_cast<int16_t>(th / 2) - by);
+    display.print(tag);
+
+    display.setTextColor(GxEPD_BLACK);
+}
+
 void drawSegmentedLevelBar(DashboardDisplay &display, int16_t bx, int16_t by, uint8_t level, uint8_t max_level) {
     const int16_t bw = 353, bh = 32;
     display.drawRect(bx, by, bw, bh, GxEPD_BLACK);
@@ -541,17 +575,19 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     display.drawRoundRect(mx, my, mw, mh, 8, GxEPD_BLACK);
     display.drawRoundRect(mx + 1, my + 1, mw - 2, mh - 2, 7, GxEPD_BLACK);
 
-    // 5 Top navigation tabs (76 + 58 + 76 + 76 + 62 + 4*5 = 368 px, 12 px symmetric side margins)
+    // 6 Top navigation tabs (6 * 58 + 5 * 4 = 368 px, 12 px symmetric side margins)
     bool on_sound  = (car.settings_mode == SettingsMode::BLINKER_SOUND);
     bool on_volume = (car.settings_mode == SettingsMode::SOUND_VOLUME);
     bool on_light  = (car.settings_mode == SettingsMode::BRIGHTNESS);
     bool on_speed  = (car.settings_mode == SettingsMode::SPEED_CALIB);
+    bool on_epd    = (car.settings_mode == SettingsMode::EPD_MODE);
     bool on_odo    = (car.settings_mode == SettingsMode::ODOMETER);
-    drawSettingsTabPill(display, mx + 12,  my + 8, 76, 30, "SOUND", on_sound);
-    drawSettingsTabPill(display, mx + 93,  my + 8, 58, 30, "VOL",   on_volume);
-    drawSettingsTabPill(display, mx + 156, my + 8, 76, 30, "LIGHT", on_light);
-    drawSettingsTabPill(display, mx + 237, my + 8, 76, 30, "SPEED", on_speed);
-    drawSettingsTabPill(display, mx + 318, my + 8, 62, 30, "ODO",   on_odo);
+    drawSettingsTabPill(display, mx + 12,  my + 8, 58, 30, "SND",  on_sound);
+    drawSettingsTabPill(display, mx + 74,  my + 8, 58, 30, "VOL",  on_volume);
+    drawSettingsTabPill(display, mx + 136, my + 8, 58, 30, "LED",  on_light);
+    drawSettingsTabPill(display, mx + 198, my + 8, 58, 30, "SPD",  on_speed);
+    drawSettingsTabPill(display, mx + 260, my + 8, 58, 30, "EINK", on_epd);
+    drawSettingsTabPill(display, mx + 322, my + 8, 58, 30, "ODO",  on_odo);
     display.drawFastHLine(mx + 12, my + 44, mw - 24, GxEPD_BLACK);
 
     if (on_sound) {
@@ -657,6 +693,51 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
         display.setFont(&FreeSansBold9pt7b);
         display.setTextColor(GxEPD_BLACK);
         drawCenteredText(display, sub_str, cx, my + 154);
+    } else if (on_epd) {
+        bool otp_sel = (car.epd_partial_mode != EpdPartialMode::CUSTOM_FAST_LUT);
+        drawEpdOptionCard(display, mx + 16, my + 50, 360, 43, "OTP KEEP-ALIVE", "Mode A", otp_sel);
+        drawEpdOptionCard(display, mx + 16, my + 99, 360, 43, "FAST RAM LUT",   "Mode B", !otp_sel);
+
+        float temp_c = display.epd2.getLastTemperatureC();
+        const char *src_tag = "0x1B";
+        if (!display.epd2.isUsingInPanelTempSensor()) {
+            float rtc_c = temp_c;
+            if (CityElRTC::getAmbientTempC(rtc_c)) {
+                temp_c = rtc_c;
+                src_tag = "RTC";
+            } else {
+                src_tag = "DEF";
+            }
+        }
+        int16_t temp_tenths = static_cast<int16_t>(roundf(temp_c * 10.0f));
+        char sign_prefix[2] = { (temp_tenths < 0) ? '-' : '\0', '\0' };
+        uint16_t abs_tenths = static_cast<uint16_t>(temp_tenths < 0 ? -temp_tenths : temp_tenths);
+
+        char sub_str[56];
+        if (otp_sel) {
+            snprintf(sub_str, sizeof(sub_str), "Temp: %s%u.%u C (%s)  |  Factory OTP",
+                     sign_prefix,
+                     static_cast<unsigned>(abs_tenths / 10U),
+                     static_cast<unsigned>(abs_tenths % 10U),
+                     src_tag);
+        } else if (temp_c < EPD_CUSTOM_LUT_MIN_TEMP_C) {
+            snprintf(sub_str, sizeof(sub_str), "Temp: %s%u.%u C (%s)  |  Cold OTP (<3C)",
+                     sign_prefix,
+                     static_cast<unsigned>(abs_tenths / 10U),
+                     static_cast<unsigned>(abs_tenths % 10U),
+                     src_tag);
+        } else {
+            uint16_t wf_ms = CityElEpd579::estimateCustomWaveformMs(temp_c);
+            snprintf(sub_str, sizeof(sub_str), "Temp: %s%u.%u C (%s)  |  Pulse ~%u ms",
+                     sign_prefix,
+                     static_cast<unsigned>(abs_tenths / 10U),
+                     static_cast<unsigned>(abs_tenths % 10U),
+                     src_tag,
+                     static_cast<unsigned>(wf_ms));
+        }
+        display.setFont(&FreeSansBold9pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, sub_str, cx, my + 158);
     } else {
         drawOdometerSettingsEditor(display, car, mx, my, mw);
     }
@@ -669,11 +750,13 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     if (on_sound) {
         footer = "UP/DN: Select  MENU: Vol  CONF: OK";
     } else if (on_volume) {
-        footer = "UP/DN: Volume  MENU: Light  CONF: OK";
+        footer = "UP/DN: Volume  MENU: Led  CONF: OK";
     } else if (on_light) {
-        footer = "UP/DN: Level  MENU: Speed  CONF: OK";
+        footer = "UP/DN: Level   MENU: Spd  CONF: OK";
     } else if (on_speed) {
-        footer = "UP/DN: Scale   MENU: Odo   CONF: OK";
+        footer = "UP/DN: Scale  MENU: Eink  CONF: OK";
+    } else if (on_epd) {
+        footer = "UP/DN: Mode   MENU: Odo   CONF: OK";
     } else if (!car.odo_edit_active) {
         footer = (car.speed_kmh == 0) ? "CONF: Edit   MENU / EXIT: Done"
                                       : "MENU / CONF / EXIT: Done";

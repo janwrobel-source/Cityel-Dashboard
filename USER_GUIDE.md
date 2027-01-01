@@ -1,6 +1,6 @@
 # CityEl Dashboard — User Guide
 
-This guide explains how to set the **24-hour clock**, choose the **turn-signal sound**, adjust **sound volume**, set the **panel frontlight LED brightness**, calibrate the **speed & odometer multiplier**, and initialize the **odometer mileage** (when replacing an existing dashboard) using the buttons on the CrowPanel 5.79" E-Paper display.
+This guide explains how to set the **24-hour clock**, choose the **turn-signal sound**, adjust **sound volume**, set the **panel frontlight LED brightness**, calibrate the **speed & odometer multiplier**, compare the **E-Paper partial-refresh driver modes (A/B)**, and initialize the **odometer mileage** (when replacing an existing dashboard) using the buttons on the CrowPanel 5.79" E-Paper display.
 
 ---
 
@@ -10,9 +10,9 @@ Along the edge of the CrowPanel 5.79" unit are two push-buttons and a 3-way rock
 
 | Control | Function in Normal Driving Mode |
 | :--- | :--- |
-| **`MENU` button** | Opens the **Settings** window and steps through **`SOUND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`SPEED`** $\rightarrow$ **`ODO`** $\rightarrow$ **Done** |
+| **`MENU` button** | Opens the **Settings** window and steps through **`SND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LED`** $\rightarrow$ **`SPD`** $\rightarrow$ **`EINK`** $\rightarrow$ **`ODO`** $\rightarrow$ **Done** |
 | **Rocker `CONF` (center push)** | Starts **Clock Setting** (**`HOURS`** $\rightarrow$ **`MINUTES`** $\rightarrow$ **Save**), confirms/closes Settings, or unlocks & steps digits on **`ODO`** |
-| **Rocker `UP` / `DOWN`** | Adjusts the currently active setting (hours, minutes, sound choice, volume, LED brightness, speed multiplier, or highlighted odometer digit) |
+| **Rocker `UP` / `DOWN`** | Adjusts the currently active setting (hours, minutes, sound choice, volume, LED brightness, speed multiplier, E-Paper partial mode, or highlighted odometer digit) |
 | **`EXIT` button (short tap)** | Immediately closes Clock Setting or the Settings window (and cancels any unsaved **`ODO`** edit) |
 | **`EXIT` button (hold 1 s)** | Enters or exits **Bench Demo Mode** |
 
@@ -57,7 +57,7 @@ The dashboard speaker can play either a classic electromechanical relay click or
    - Your choice is **saved immediately to non-volatile FRAM** (with automatic ESP32 flash fallback if FRAM is absent), so it persists across key-off and battery disconnects.
 3. **Continue or Close:**
    - Tap **`MENU`** again to move to **`2. VOLUME`**, **or**
-   - Press **`CONF`** (or short-tap **`EXIT`**, or wait **10 seconds**) to close the Settings card and refresh the main dashboard.
+   - Press **`CONF`** (or short-tap **`EXIT`**, or wait **30 seconds**) to close the Settings card and refresh the main dashboard.
 
 > **Note on Power-Down Sounds:** When turning the vehicle key off after driving (or after the dashboard has been powered for at least 30 seconds), the dashboard randomly plays one of two shutdown flourishes (at your configured volume level) while drawing the CityEl park screen. Brief key flicks under 30 seconds stay silent.
 
@@ -76,7 +76,7 @@ Speaker volume controls both the **turn-signal / hazard sounds** and the **power
    - Selecting **`MUTE (0%)`** silences all blinker and power-down audio completely.
    - Every change is **saved immediately to FRAM**.
 3. **Continue or Close:**
-   - Tap **`MENU`** again to move to **`3. LIGHT`**, or press **`CONF`** / short-tap **`EXIT`** (or wait **10 seconds**) to finish.
+   - Tap **`MENU`** again to move to **`3. LIGHT`**, or press **`CONF`** / short-tap **`EXIT`** (or wait **30 seconds**) to finish.
 
 ---
 
@@ -96,7 +96,7 @@ Normally, the panel illumination LEDs turn on automatically whenever the vehicle
    - Selecting **`OFF (0%)`** keeps the panel LEDs completely dark even when vehicle lights are on.
    - Every adjustment is **saved immediately to FRAM**, so your preferred brightness is remembered permanently.
 4. **Continue or Finish:**
-   - Tap **`MENU`** to continue to **`SPEED`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **10 seconds** without touching any buttons.
+   - Tap **`MENU`** to continue to **`SPEED`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **30 seconds** without touching any buttons.
    - The Settings card closes with a clean full E-Paper refresh, and the panel LEDs return to normal vehicle-light control (staying on if your parking/headlights are on, or turning off if vehicle lights are off).
 
 ---
@@ -115,17 +115,36 @@ The **`SPEED`** multiplier scales both the **displayed speed (`km/h`)** and **ac
    - Example GPS calibration: if the dashboard shows `45 km/h` while GPS shows `47 km/h`, increase the multiplier by $+4.5\%$ (`47 / 45 = 1.044`) to **`1.045x`**.
    - Every adjustment updates the live `km/h` readout immediately and is **saved automatically to FRAM**.
 3. **Continue or Finish:**
-   - Tap **`MENU`** to move to **`ODO`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **20 seconds** for the card to close automatically.
+   - Tap **`MENU`** to move to **`EINK`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **30 seconds** for the card to close automatically.
 
 ---
 
-## 7. Setting Initial Odometer Mileage (`ODO` — Dashboard Replacement Only)
+## 7. Switching E-Paper Partial Refresh Modes (`EINK` — In-Car A/B Comparison)
+
+The **`EINK`** tab lets you switch live in the vehicle between the two SSD1683 partial-refresh strategies — both keeping the HV charge pumps warm during active blinker bursts and powering them off automatically **1.5 seconds** after updates stop:
+
+- **`OTP KEEP-ALIVE` (*Mode A*)** — Uses the SSD1683's factory temperature-compensated OTP partial waveform (`0x22 = 0xFC`).
+- **`FAST RAM LUT` (*Mode B*)** — Uploads a custom 227-byte 100 Hz differential waveform (`0x32` + `0x22 = 0xCC`) scaled dynamically from the in-panel SSD1683 **`0x1B` thermometer** (with DS3231 **`RTC`** fallback and automatic `< +3 °C` cold-weather OTP protection).
+
+### Step-by-Step
+1. **Open the `EINK` Tab:**
+   - Tap **`MENU` five times** (**`SND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LED`** $\rightarrow$ **`SPD`** $\rightarrow$ **`EINK`**).
+   - Below the **`Mode A`** and **`Mode B`** cards, a live telemetry line displays the measured temperature, active sensor (`0x1B` in-panel vs. `RTC`), and current waveform mode or estimated pulse duration (for example, **`Temp: 23.5 C (0x1B)  |  Pulse ~150 ms`**).
+2. **Toggle Mode A / Mode B:**
+   - Push **`UP`** or **`DOWN`** on the rocker switch to toggle immediately between **`OTP KEEP-ALIVE` (*Mode A*)** and **`FAST RAM LUT` (*Mode B*)**.
+   - The new mode takes effect on that very screen update and is **saved immediately to FRAM**.
+3. **Continue or Close:**
+   - Tap **`MENU`** to continue to **`ODO`**, or press **`CONF`**, short-tap **`EXIT`**, or wait **30 seconds** to return to the dashboard and test the blinkers on the road.
+
+---
+
+## 8. Setting Initial Odometer Mileage (`ODO` — Dashboard Replacement Only)
 
 > **Important:** As shown on the **`ODO`** screen (*"Only use to set correct mileage when replacing an old dashboard."*), this option is intended solely for transferring your vehicle's true accumulated mileage when installing or replacing a dashboard. To prevent accidental edits, **`ODO` opens in a locked state** and can only be unlocked while the vehicle is stationary (`0 km/h`).
 
 ### Step-by-Step
 1. **Open the `ODO` Tab:**
-   - With the vehicle stopped (`0 km/h`), tap **`MENU` five times** (**`SOUND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LIGHT`** $\rightarrow$ **`SPEED`** $\rightarrow$ **`ODO`**).
+   - With the vehicle stopped (`0 km/h`), tap **`MENU` six times** (**`SND`** $\rightarrow$ **`VOL`** $\rightarrow$ **`LED`** $\rightarrow$ **`SPD`** $\rightarrow$ **`EINK`** $\rightarrow$ **`ODO`**).
    - The current mileage (`000000.0` – `999999.9 km`) and the dashboard-replacement advisory note are displayed in locked view (**`Press CONF to unlock mileage editor`**).
 2. **Unlock Digit-by-Digit Editor:**
    - Press **`CONF`** once.
@@ -139,7 +158,7 @@ The **`SPEED`** multiplier scales both the **displayed speed (`km/h`)** and **ac
 
 ---
 
-## 8. Bench Demo Mode (Testing Without Vehicle Signals)
+## 9. Bench Demo Mode (Testing Without Vehicle Signals)
 
 For bench demonstrations or showroom testing without affecting real vehicle data:
 

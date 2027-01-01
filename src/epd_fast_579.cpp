@@ -10,6 +10,22 @@ CityElEpd579::CityElEpd579(int16_t cs, int16_t dc, int16_t rst, int16_t busy, in
     enableRead(sck, mosi);
 }
 
+void CityElEpd579::setPartialMode(EpdPartialMode mode) {
+    EpdPartialMode clean = (mode == EpdPartialMode::CUSTOM_FAST_LUT)
+                         ? EpdPartialMode::CUSTOM_FAST_LUT
+                         : EpdPartialMode::OTP_KEEPALIVE;
+    if (clean != _partial_mode) {
+        _partial_mode = clean;
+        // Force clean LUT upload when entering CUSTOM_FAST_LUT after OTP updates
+        _custom_lut_loaded = false;
+    }
+}
+
+uint16_t CityElEpd579::estimateCustomWaveformMs(float temp_c) {
+    // Phase A (drive_frames) + Phase B (1 settle frame) + EOPT (2 discharge frames) at 100 Hz (10 ms/frame)
+    return static_cast<uint16_t>((_computeCustomDriveFrames(temp_c) + 3U) * 10U);
+}
+
 void CityElEpd579::clearScreen(uint8_t value) {
     _writeScreenBuffer(0x26, value); // previous
     _writeScreenBuffer(0x24, value); // current
@@ -423,10 +439,9 @@ void CityElEpd579::_InitDisplay() {
     _waitWhileBusy(nullptr, 20);
     delay(2);
 
-#if EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
-    // Read genuine in-panel temperature from 0x1B right after 0xB1 latched it (before 0x1A = 0x64 fast-full index)
+    // Always sample genuine in-panel temperature from 0x1B right after 0xB1 latched it
+    // (before 0x1A = 0x64 fast-full index) so live in-car A/B switching has sensor data ready immediately.
     _pollPanelTemperature(false);
-#endif
 
     _writeCommand(0x1A); // Select Good Display fast-full OTP LUT slot (100 C index)
     _writeData(0x64);
@@ -475,14 +490,14 @@ void CityElEpd579::_Update_Part_OtpKeepAlive() {
     //        Load Factory OTP LUT (0x10) | Mode 2 Partial (0x08) | Display (0x04).
     // Omits 0x03 (Disable Analog & Clock) so HV charge pumps stay warm across blinker bursts,
     // skipping both the ~268 ms discharge and the ~96 ms ramp-up on consecutive frames.
+    // 0xFC overwrites 0x32 LUT SRAM from factory OTP; mark custom LUT unloaded for future A->B switches
+    _custom_lut_loaded = false;
     _writeData(0xFC);
     _writeCommand(0x20);
     _waitWhileBusy("_Update_Part_OTP", partial_refresh_time);
     _power_is_on = true;
     _using_partial_mode = true;
 }
-
-#if EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
 
 bool CityElEpd579::_readInPanelTempRegisterC(float &out_temp_c) {
     if ((_sck < 0) || (_mosi < 0) || (_cs < 0) || (_dc < 0)) {
@@ -691,12 +706,12 @@ void CityElEpd579::_uploadCustomPartialLut(uint8_t drive_frames) {
     _loaded_drive_frames = drive_frames;
 }
 
-#endif // EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
-
 void CityElEpd579::_Update_Part() {
-#if EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_OTP_KEEPALIVE
-    _Update_Part_OtpKeepAlive();
-#elif EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
+    if (_partial_mode == EpdPartialMode::OTP_KEEPALIVE) {
+        _Update_Part_OtpKeepAlive();
+        return;
+    }
+
     const uint32_t now = millis();
     if (!_has_temp_sample || ((now - _last_temp_poll_ms) >= EPD_TEMP_POLL_INTERVAL_MS)) {
         if (!_power_is_on) {
@@ -737,5 +752,4 @@ void CityElEpd579::_Update_Part() {
     _waitWhileBusy("_Update_Part_FastLUT", partial_refresh_time);
     _power_is_on = true;
     _using_partial_mode = true;
-#endif
 }

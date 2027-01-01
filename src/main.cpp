@@ -114,6 +114,7 @@ bool isBodyEqual(const CityElState &a, const CityElState &b) {
                a.sound_volume_level        == b.sound_volume_level &&
                a.frontlight_level          == b.frontlight_level &&
                a.speed_multiplier_permille == b.speed_multiplier_permille &&
+               a.epd_partial_mode          == b.epd_partial_mode &&
                a.odo_edit_active           == b.odo_edit_active &&
                a.odo_edit_digit            == b.odo_edit_digit &&
                a.odo_edit_tenths           == b.odo_edit_tenths &&
@@ -240,6 +241,7 @@ void displayTask(void * /*param*/) {
             if (!do_redraw) break;
 
             if (xSemaphoreTake(display_mutex, portMAX_DELAY) == pdTRUE) {
+                display.epd2.setPartialMode(snap.epd_partial_mode);
                 bool top_bar_only = !do_full && had_prev &&
                                     !snap.power_off && !prev_snap.power_off &&
                                     isBodyEqual(prev_snap, snap) &&
@@ -393,18 +395,19 @@ void setup() {
         SPISettings(EPD_SPI_CLOCK_HZ, MSBFIRST, SPI_MODE0)
     );
     display.setRotation(0);
-    Serial.printf("[EPD] Partial driver mode: %s (SPI %lu MHz, idle powerOff %lu ms)\n",
-                  (EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT)
-                      ? "2 (CUSTOM_FAST_LUT + 0x1B temp)"
-                      : "1 (OTP_KEEPALIVE)",
-                  static_cast<unsigned long>(EPD_SPI_CLOCK_HZ / 1000000UL),
-                  static_cast<unsigned long>(EPD_IDLE_POWEROFF_MS));
 
     // 4. Initialize Vehicle Subsystems (load FRAM settings before speedometer startup log)
     CityElRTC::begin(car);
     CityElOdometer::begin(car);
     CityElAudio::begin(AUDIO_CLICK_VOLUME);
     CityElSettings::begin(car);
+    display.epd2.setPartialMode(car.epd_partial_mode);
+    Serial.printf("[EPD] Active partial driver mode: %s (SPI %lu MHz, idle powerOff %lu ms)\n",
+                  (car.epd_partial_mode == EpdPartialMode::CUSTOM_FAST_LUT)
+                      ? "B (CUSTOM_FAST_LUT + 0x1B temp)"
+                      : "A (OTP_KEEPALIVE)",
+                  static_cast<unsigned long>(EPD_SPI_CLOCK_HZ / 1000000UL),
+                  static_cast<unsigned long>(EPD_IDLE_POWEROFF_MS));
     if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
         CityElHallSpeedo::begin(car);
     } else {

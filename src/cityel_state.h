@@ -15,7 +15,8 @@ enum class SettingsMode : uint8_t {
     SOUND_VOLUME = 2,
     BRIGHTNESS = 3,
     SPEED_CALIB = 4,
-    ODOMETER = 5
+    EPD_MODE = 5,
+    ODOMETER = 6
 };
 
 struct CityElState {
@@ -45,8 +46,9 @@ struct CityElState {
     BlinkerSound blinker_sound       = DEFAULT_BLINKER_SOUND;
     uint8_t      sound_volume_level        = DEFAULT_SOUND_VOLUME_LEVEL;
     uint8_t      frontlight_level          = DEFAULT_FRONT_LIGHT_LEVEL;
-    uint16_t     speed_multiplier_permille = DEFAULT_SPEED_MULTIPLIER_PERMILLE; // 1000 = 1.000x
-    bool         odo_edit_active           = false;
+    uint16_t       speed_multiplier_permille = DEFAULT_SPEED_MULTIPLIER_PERMILLE; // 1000 = 1.000x
+    EpdPartialMode epd_partial_mode          = DEFAULT_EPD_PARTIAL_MODE;
+    bool           odo_edit_active           = false;
     uint8_t      odo_edit_digit      = 0; // 0..5 = whole km digits (100000..1), 6 = tenths (0.1 km)
     uint32_t     odo_edit_tenths     = 0; // 0 .. 9,999,999 (000000.0 .. 999999.9 km)
     bool         rtc_battery_low     = false; // DS3231 Oscillator Stop Flag (OSF) latched -> coin cell dead/missing

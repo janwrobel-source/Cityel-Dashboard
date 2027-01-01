@@ -244,4 +244,18 @@ namespace CityElIcons {
         d.drawLine(cx,     cy - 1, cx + 6, cy - 10, col);
         d.drawLine(cx + 1, cy - 1, cx + 7, cy - 10, col);
     }
+
+    // 16. E-Paper Display & LUT Waveform Icon (24x24) for E-Ink Partial Mode A/B Card
+    inline void drawEpdWaveformIcon(Adafruit_GFX &d, int16_t x, int16_t y, uint16_t col) {
+        d.drawRoundRect(x + 1, y + 3, 22, 18, 3, col);
+        d.drawRoundRect(x + 2, y + 4, 20, 16, 2, col);
+        // Bipolar LUT square-wave pulse inside screen frame (0V -> +VSH -> -VSL -> 0V)
+        d.fillRect(x + 5,  y + 12, 3, 2, col);
+        d.fillRect(x + 7,  y + 7,  2, 7, col);
+        d.fillRect(x + 7,  y + 7,  5, 2, col);
+        d.fillRect(x + 11, y + 7,  2, 10, col);
+        d.fillRect(x + 11, y + 15, 5, 2, col);
+        d.fillRect(x + 15, y + 12, 2, 5, col);
+        d.fillRect(x + 15, y + 12, 4, 2, col);
+    }
 }

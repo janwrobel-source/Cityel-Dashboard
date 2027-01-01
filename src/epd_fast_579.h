@@ -6,13 +6,13 @@
 #include "pins.h"
 
 // Custom dual-cascade SSD1683 driver for the CrowPanel 5.79" E-Paper (GDEY0579T93, 792x272).
-// Supports two compile-time selectable partial-refresh strategies via EPD_PARTIAL_DRIVER_MODE:
-//   1. EPD_PARTIAL_MODE_OTP_KEEPALIVE   : Factory temperature-compensated OTP partial LUT (0x22 = 0xFC)
-//                                         with HV charge-pump keep-alive during active bursts.
-//   2. EPD_PARTIAL_MODE_CUSTOM_FAST_LUT : Custom 227-byte SSD1683 differential RAM LUT (0x32 + 0x22 = 0xCC)
-//                                         scaled using the in-panel SSD1683 0x1B thermometer (with DS3231
-//                                         fallback and automatic <3 C cold-weather OTP protection),
-//                                         plus HV charge-pump keep-alive during active bursts.
+// Supports live runtime A/B switching (and compile-time default via EPD_PARTIAL_DRIVER_MODE) between:
+//   1. EpdPartialMode::OTP_KEEPALIVE   : Factory temperature-compensated OTP partial LUT (0x22 = 0xFC)
+//                                        with HV charge-pump keep-alive during active bursts.
+//   2. EpdPartialMode::CUSTOM_FAST_LUT : Custom 227-byte SSD1683 differential RAM LUT (0x32 + 0x22 = 0xCC)
+//                                        scaled using the in-panel SSD1683 0x1B thermometer (with DS3231
+//                                        fallback and automatic <3 C cold-weather OTP protection),
+//                                        plus HV charge-pump keep-alive during active bursts.
 class CityElEpd579 : public GxEPD2_EPD {
 public:
     static const uint16_t WIDTH                = 792;
@@ -31,9 +31,13 @@ public:
     CityElEpd579(int16_t cs, int16_t dc, int16_t rst, int16_t busy,
                  int16_t sck = EPD_SCK_PIN, int16_t mosi = EPD_MOSI_PIN);
 
+    void setPartialMode(EpdPartialMode mode);
+    EpdPartialMode getPartialMode() const { return _partial_mode; }
     bool isPowerOn() const { return _power_is_on; }
     float getLastTemperatureC() const { return _last_temp_c; }
+    bool hasTemperatureSample() const { return _has_temp_sample; }
     bool isUsingInPanelTempSensor() const { return _using_in_panel_temp; }
+    static uint16_t estimateCustomWaveformMs(float temp_c);
 
     void clearScreen(uint8_t value = 0xFF) override;
     void writeScreenBuffer(uint8_t value = 0xFF) override;
@@ -104,14 +108,12 @@ private:
     void _Update_Full();
     void _Update_Part();
     void _Update_Part_OtpKeepAlive();
-
-#if EPD_PARTIAL_DRIVER_MODE == EPD_PARTIAL_MODE_CUSTOM_FAST_LUT
     bool _readInPanelTempRegisterC(float &out_temp_c);
     void _pollPanelTemperature(bool trigger_adc_sample);
     static uint8_t _computeCustomDriveFrames(float temp_c);
     void _uploadCustomPartialLut(uint8_t drive_frames);
-#endif
 
+    EpdPartialMode _partial_mode = DEFAULT_EPD_PARTIAL_MODE;
     float _last_temp_c = 22.0f;
     uint32_t _last_temp_poll_ms = 0;
     uint8_t _loaded_drive_frames = 0;
