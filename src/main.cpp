@@ -331,7 +331,15 @@ void checkHardwarePowerLoss(CityElState &state) {
             state.power_off = true;
             CityElFrontLight::update(state);
 
-            // 2. Flush any unsaved odometer tenths & fallback settings to FRAM / NVS while rail voltage is still high
+            // 2. Drain any final speedometer pulses & flush exact sub-tenth odometer millimeters
+            //    + fallback settings to FRAM / NVS while supercapacitor rail voltage is still high
+            if (!CityElDemo::isActive()) {
+                if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
+                    CityElHallSpeedo::update(state);
+                } else {
+                    CityElFarDriver::update(state);
+                }
+            }
             CityElOdometer::flush();
             CityElSettings::flush();
 

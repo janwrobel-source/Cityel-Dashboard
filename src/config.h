@@ -147,8 +147,10 @@ constexpr bool         DEFAULT_STARTUP_SOUND_ENABLED  = true;    // Default ON (
 constexpr bool         DEFAULT_SHUTDOWN_SOUND_ENABLED = true;    // Default ON (toggleable in Settings -> FX, stored in FRAM)
 constexpr bool         ENABLE_BLINKER_SOUND_BUTTON    = true;    // Enable MENU settings button
 constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS       = 30000UL; // Auto-close settings popup after 30s idle
-constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR      = 0x0040;  // 16-byte SettingsRecord Slot A (odometer uses 0x0000..0x000F)
-constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR      = 0x0050;  // 16-byte SettingsRecord Slot B
+constexpr uint16_t     FRAM_ODO_SLOT_A_ADDR           = 0x0000;  // 16-byte OdoRecord v2 Slot A (0x0000..0x000F)
+constexpr uint16_t     FRAM_ODO_SLOT_B_ADDR           = 0x0010;  // 16-byte OdoRecord v2 Slot B (0x0010..0x001F)
+constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR      = 0x0040;  // 16-byte SettingsRecord Slot A (0x0040..0x004F)
+constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR      = 0x0050;  // 16-byte SettingsRecord Slot B (0x0050..0x005F)
 constexpr uint32_t     STARTUP_SOUND_DELAY_MS         = 2000UL;  // Delay R2-D2 startup sound by 2s to ignore transient key-position flicks
 constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip R2-D2 power-down sound on brief key-flicks (<30s)
 
