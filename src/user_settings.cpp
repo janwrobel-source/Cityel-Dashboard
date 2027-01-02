@@ -19,7 +19,8 @@ constexpr uint8_t  SETTINGS_VERSION_V1    = 1U;      // Sound + 10-step Brightne
 constexpr uint8_t  SETTINGS_VERSION_V2    = 2U;      // Sound + 10-step Brightness + Volume
 constexpr uint8_t  SETTINGS_VERSION_V3    = 3U;      // Sound + 20-step Granular Brightness + Volume
 constexpr uint8_t  SETTINGS_VERSION_V4    = 4U;      // + Speed Multiplier (permille, 0.250x..2.500x)
-constexpr uint8_t  SETTINGS_VERSION       = 5U;      // + E-Paper Partial Mode A/B (upper nibble of sound_and_epd)
+constexpr uint8_t  SETTINGS_VERSION_V5    = 5U;      // + E-Paper Partial Mode A/B
+constexpr uint8_t  SETTINGS_VERSION       = 6U;      // + 4 Blinker Sounds (B2/B4) & Startup/Shutdown Sound Toggles
 constexpr uint32_t SPEED_FAST_HOLD_MS     = 1500UL;  // Accelerate to 0.025x steps after 1.5s continuous hold
 constexpr uint32_t ODO_DIGIT_WEIGHT[7] = {
     1000000UL, // digit 0: 100,000 km
@@ -34,7 +35,7 @@ constexpr uint32_t ODO_DIGIT_WEIGHT[7] = {
 struct SettingsRecord {
     uint16_t magic;
     uint8_t  version;
-    uint8_t  sound_and_epd; // bits [3:0] = BlinkerSound, bits [7:4] = EpdPartialMode (v5+)
+    uint8_t  sound_and_epd; // [2:0]=BlinkerSound, [5:4]=EpdPartialMode, [6]=StartupOn, [7]=ShutdownOn
     uint8_t  frontlight_level;
     uint8_t  sound_volume_level;
     uint16_t speed_multiplier_permille;
@@ -53,6 +54,8 @@ bool nvs_dirty = false;
 Preferences settings_prefs;
 
 BlinkerSound saved_blinker_sound             = DEFAULT_BLINKER_SOUND;
+bool saved_startup_sound_enabled             = DEFAULT_STARTUP_SOUND_ENABLED;
+bool saved_shutdown_sound_enabled            = DEFAULT_SHUTDOWN_SOUND_ENABLED;
 uint8_t saved_sound_volume_level             = DEFAULT_SOUND_VOLUME_LEVEL;
 uint8_t saved_frontlight_level               = DEFAULT_FRONT_LIGHT_LEVEL;
 uint16_t saved_speed_multiplier_permille     = DEFAULT_SPEED_MULTIPLIER_PERMILLE;
@@ -78,9 +81,10 @@ bool isValidRecord(const SettingsRecord &rec) {
 }
 
 BlinkerSound sanitizeBlinkerSound(uint8_t raw) {
-    return ((raw & 0x0FU) == static_cast<uint8_t>(BlinkerSound::C64_BLIP))
-         ? BlinkerSound::C64_BLIP
-         : BlinkerSound::RELAY_CLICK;
+    uint8_t code = static_cast<uint8_t>(raw & 0x07U);
+    return (code < BLINKER_SOUND_COUNT)
+         ? static_cast<BlinkerSound>(code)
+         : DEFAULT_BLINKER_SOUND;
 }
 
 EpdPartialMode sanitizeEpdPartialMode(uint8_t raw) {
@@ -94,10 +98,24 @@ EpdPartialMode sanitizeEpdPartialMode(uint8_t raw) {
 }
 
 EpdPartialMode extractEpdPartialMode(const SettingsRecord &rec) {
-    if (rec.version < SETTINGS_VERSION) {
+    if (rec.version < SETTINGS_VERSION_V5) {
         return DEFAULT_EPD_PARTIAL_MODE;
     }
-    return sanitizeEpdPartialMode(static_cast<uint8_t>((rec.sound_and_epd >> 4) & 0x0FU));
+    return sanitizeEpdPartialMode(static_cast<uint8_t>((rec.sound_and_epd >> 4) & 0x03U));
+}
+
+bool extractStartupSoundEnabled(const SettingsRecord &rec) {
+    if (rec.version < SETTINGS_VERSION) {
+        return DEFAULT_STARTUP_SOUND_ENABLED;
+    }
+    return (rec.sound_and_epd & 0x40U) != 0;
+}
+
+bool extractShutdownSoundEnabled(const SettingsRecord &rec) {
+    if (rec.version < SETTINGS_VERSION) {
+        return DEFAULT_SHUTDOWN_SOUND_ENABLED;
+    }
+    return (rec.sound_and_epd & 0x80U) != 0;
 }
 
 uint8_t sanitizeVolumeLevel(uint8_t raw) {
@@ -144,14 +162,17 @@ uint16_t extractSpeedMultiplierPermille(const SettingsRecord &rec) {
     return sanitizeSpeedMultiplierPermille(rec.speed_multiplier_permille);
 }
 
-SettingsRecord buildRecord(BlinkerSound sound, uint8_t volume_level, uint8_t light_level,
+SettingsRecord buildRecord(BlinkerSound sound, bool startup_on, bool shutdown_on,
+                           uint8_t volume_level, uint8_t light_level,
                            uint16_t speed_mult_permille, EpdPartialMode epd_mode, uint32_t seq) {
     SettingsRecord rec = {};
     rec.magic                     = SETTINGS_MAGIC;
     rec.version                   = SETTINGS_VERSION;
     rec.sound_and_epd             = static_cast<uint8_t>(
-        ((static_cast<uint8_t>(epd_mode) & 0x0FU) << 4) |
-        (static_cast<uint8_t>(sound) & 0x0FU)
+        (shutdown_on ? 0x80U : 0x00U) |
+        (startup_on  ? 0x40U : 0x00U) |
+        ((static_cast<uint8_t>(epd_mode) & 0x03U) << 4) |
+        (static_cast<uint8_t>(sound) & 0x07U)
     );
     rec.frontlight_level          = sanitizeBrightnessLevel(light_level);
     rec.sound_volume_level        = sanitizeVolumeLevel(volume_level);
@@ -212,9 +233,13 @@ void writeRecordToStorage(const SettingsRecord &rec) {
         uint16_t spd_pm = sanitizeSpeedMultiplierPermille(rec.speed_multiplier_permille);
         BlinkerSound snd = sanitizeBlinkerSound(rec.sound_and_epd);
         EpdPartialMode epd = extractEpdPartialMode(rec);
-        Serial.printf("[CFG] Saved settings (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux, epd=%s (seq=%lu)\n",
+        bool start_on = extractStartupSoundEnabled(rec);
+        bool shut_on  = extractShutdownSoundEnabled(rec);
+        Serial.printf("[CFG] Saved settings (%s): sound=%s, start=%s, shut=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux, epd=%s (seq=%lu)\n",
                       fram_online ? "FRAM" : "NVS",
-                      snd == BlinkerSound::C64_BLIP ? "C64_BLIP" : "RELAY_CLICK",
+                      CityElAudio::blinkerSoundName(snd),
+                      start_on ? "ON" : "OFF",
+                      shut_on  ? "ON" : "OFF",
                       static_cast<unsigned>(rec.sound_volume_level * 10U),
                       FRONT_LIGHT_LEVEL_LABELS[lvl],
                       static_cast<unsigned>(lvl),
@@ -230,7 +255,8 @@ void persistCurrentSettings(bool immediate_even_if_nvs) {
     current_sequence++;
     if (fram_online || immediate_even_if_nvs) {
         SettingsRecord rec = buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+            saved_sound_volume_level, saved_frontlight_level,
             saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence);
         writeRecordToStorage(rec);
     } else {
@@ -245,6 +271,8 @@ namespace CityElSettings {
 
 void syncToState(CityElState &car) {
     car.blinker_sound             = saved_blinker_sound;
+    car.startup_sound_enabled     = saved_startup_sound_enabled;
+    car.shutdown_sound_enabled    = saved_shutdown_sound_enabled;
     car.sound_volume_level        = saved_sound_volume_level;
     car.frontlight_level          = saved_frontlight_level;
     car.speed_multiplier_permille = saved_speed_multiplier_permille;
@@ -280,6 +308,8 @@ void begin(CityElState &car) {
         const SettingsRecord &winner =
             (static_cast<int32_t>(slotA.sequence - slotB.sequence) >= 0) ? slotA : slotB;
         saved_blinker_sound             = sanitizeBlinkerSound(winner.sound_and_epd);
+        saved_startup_sound_enabled     = extractStartupSoundEnabled(winner);
+        saved_shutdown_sound_enabled    = extractShutdownSoundEnabled(winner);
         saved_sound_volume_level        = extractVolumeLevel(winner);
         saved_frontlight_level          = extractBrightnessLevel(winner);
         saved_speed_multiplier_permille = extractSpeedMultiplierPermille(winner);
@@ -288,47 +318,59 @@ void begin(CityElState &car) {
 
         if (memcmp(&slotA, &slotB, sizeof(SettingsRecord)) != 0 || winner.version != SETTINGS_VERSION) {
             SettingsRecord repaired = buildRecord(
-                saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+                saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+                saved_sound_volume_level, saved_frontlight_level,
                 saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence);
             writeRecordToStorage(repaired);
         }
     } else if (validA) {
         saved_blinker_sound             = sanitizeBlinkerSound(slotA.sound_and_epd);
+        saved_startup_sound_enabled     = extractStartupSoundEnabled(slotA);
+        saved_shutdown_sound_enabled    = extractShutdownSoundEnabled(slotA);
         saved_sound_volume_level        = extractVolumeLevel(slotA);
         saved_frontlight_level          = extractBrightnessLevel(slotA);
         saved_speed_multiplier_permille = extractSpeedMultiplierPermille(slotA);
         saved_epd_partial_mode          = extractEpdPartialMode(slotA);
         current_sequence                = slotA.sequence;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+            saved_sound_volume_level, saved_frontlight_level,
             saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence));
     } else if (validB) {
         saved_blinker_sound             = sanitizeBlinkerSound(slotB.sound_and_epd);
+        saved_startup_sound_enabled     = extractStartupSoundEnabled(slotB);
+        saved_shutdown_sound_enabled    = extractShutdownSoundEnabled(slotB);
         saved_sound_volume_level        = extractVolumeLevel(slotB);
         saved_frontlight_level          = extractBrightnessLevel(slotB);
         saved_speed_multiplier_permille = extractSpeedMultiplierPermille(slotB);
         saved_epd_partial_mode          = extractEpdPartialMode(slotB);
         current_sequence                = slotB.sequence;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+            saved_sound_volume_level, saved_frontlight_level,
             saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence));
     } else {
         saved_blinker_sound             = DEFAULT_BLINKER_SOUND;
+        saved_startup_sound_enabled     = DEFAULT_STARTUP_SOUND_ENABLED;
+        saved_shutdown_sound_enabled    = DEFAULT_SHUTDOWN_SOUND_ENABLED;
         saved_sound_volume_level        = DEFAULT_SOUND_VOLUME_LEVEL;
         saved_frontlight_level          = DEFAULT_FRONT_LIGHT_LEVEL;
         saved_speed_multiplier_permille = DEFAULT_SPEED_MULTIPLIER_PERMILLE;
         saved_epd_partial_mode          = DEFAULT_EPD_PARTIAL_MODE;
         current_sequence                = 1;
         writeRecordToStorage(buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+            saved_sound_volume_level, saved_frontlight_level,
             saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence));
     }
 
     car.settings_mode = SettingsMode::NONE;
     syncToState(car);
-    Serial.printf("[CFG] Initialized (%s): sound=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux, epd=%s\n",
+    Serial.printf("[CFG] Initialized (%s): sound=%s, start=%s, shut=%s, vol=%u%%, brightness=%s (step %u/%u), speed=%u.%03ux, epd=%s\n",
                   fram_online ? "FRAM" : "NVS",
-                  saved_blinker_sound == BlinkerSound::C64_BLIP ? "C64_BLIP" : "RELAY_CLICK",
+                  CityElAudio::blinkerSoundName(saved_blinker_sound),
+                  saved_startup_sound_enabled  ? "ON" : "OFF",
+                  saved_shutdown_sound_enabled ? "ON" : "OFF",
                   static_cast<unsigned>(saved_sound_volume_level * 10U),
                   FRONT_LIGHT_LEVEL_LABELS[saved_frontlight_level],
                   static_cast<unsigned>(saved_frontlight_level),
@@ -349,7 +391,8 @@ void close(CityElState &car) {
 void flush() {
     if (!fram_online && nvs_dirty) {
         SettingsRecord rec = buildRecord(
-            saved_blinker_sound, saved_sound_volume_level, saved_frontlight_level,
+            saved_blinker_sound, saved_startup_sound_enabled, saved_shutdown_sound_enabled,
+            saved_sound_volume_level, saved_frontlight_level,
             saved_speed_multiplier_permille, saved_epd_partial_mode, current_sequence);
         writeRecordToStorage(rec);
     }
@@ -361,7 +404,7 @@ bool update(CityElState &car) {
     uint32_t now = millis();
     bool changed = false;
 
-    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> SOUND_VOLUME -> BRIGHTNESS -> SPEED_CALIB -> EPD_MODE -> ODOMETER -> NONE
+    // 1. MENU button cycles: NONE -> BLINKER_SOUND -> EVENT_SOUNDS -> SOUND_VOLUME -> BRIGHTNESS -> SPEED_CALIB -> EPD_MODE -> ODOMETER -> NONE
     //    (If pressed mid-edit on ODOMETER, cancels unsaved digit edits and closes cleanly)
     if (CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
         if (car.clock_set_mode != ClockSetMode::NONE) {
@@ -372,6 +415,9 @@ bool update(CityElState &car) {
             car.settings_mode = SettingsMode::BLINKER_SOUND;
             last_menu_activity_ms = now;
         } else if (car.settings_mode == SettingsMode::BLINKER_SOUND) {
+            car.settings_mode = SettingsMode::EVENT_SOUNDS;
+            last_menu_activity_ms = now;
+        } else if (car.settings_mode == SettingsMode::EVENT_SOUNDS) {
             car.settings_mode = SettingsMode::SOUND_VOLUME;
             last_menu_activity_ms = now;
         } else if (car.settings_mode == SettingsMode::SOUND_VOLUME) {
@@ -481,8 +527,31 @@ bool update(CityElState &car) {
         bool up   = CityElButtons::pressed(BTN_UP_PIN, 0, 0);
         bool down = CityElButtons::pressed(BTN_DOWN_PIN, 0, 0);
         if (up || down) {
-            saved_blinker_sound = CityElAudio::toggleBlinkerSound();
+            // DOWN moves downward (+1) through the 4 stacked sound rows; UP moves upward (-1)
+            saved_blinker_sound = CityElAudio::stepBlinkerSound(down ? 1 : -1);
             car.blinker_sound   = saved_blinker_sound;
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        }
+    } else if (car.settings_mode == SettingsMode::EVENT_SOUNDS) {
+        bool up   = CityElButtons::pressed(BTN_UP_PIN, 0, 0);
+        bool down = CityElButtons::pressed(BTN_DOWN_PIN, 0, 0);
+        if (up) {
+            saved_startup_sound_enabled = !saved_startup_sound_enabled;
+            car.startup_sound_enabled   = saved_startup_sound_enabled;
+            if (saved_startup_sound_enabled) {
+                CityElAudio::playStartupSound();
+            }
+            persistCurrentSettings(false);
+            last_menu_activity_ms = now;
+            changed = true;
+        } else if (down) {
+            saved_shutdown_sound_enabled = !saved_shutdown_sound_enabled;
+            car.shutdown_sound_enabled   = saved_shutdown_sound_enabled;
+            if (saved_shutdown_sound_enabled) {
+                CityElAudio::playPowerDownSound(false);
+            }
             persistCurrentSettings(false);
             last_menu_activity_ms = now;
             changed = true;

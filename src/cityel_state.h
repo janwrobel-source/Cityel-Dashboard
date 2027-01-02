@@ -12,11 +12,12 @@ enum class ClockSetMode : uint8_t {
 enum class SettingsMode : uint8_t {
     NONE = 0,
     BLINKER_SOUND = 1,
-    SOUND_VOLUME = 2,
-    BRIGHTNESS = 3,
-    SPEED_CALIB = 4,
-    EPD_MODE = 5,
-    ODOMETER = 6
+    EVENT_SOUNDS = 2,
+    SOUND_VOLUME = 3,
+    BRIGHTNESS = 4,
+    SPEED_CALIB = 5,
+    EPD_MODE = 6,
+    ODOMETER = 7
 };
 
 struct CityElState {
@@ -43,8 +44,10 @@ struct CityElState {
     uint8_t      clock_min           = 0;
     ClockSetMode clock_set_mode      = ClockSetMode::NONE;
     SettingsMode settings_mode       = SettingsMode::NONE;
-    BlinkerSound blinker_sound       = DEFAULT_BLINKER_SOUND;
-    uint8_t      sound_volume_level        = DEFAULT_SOUND_VOLUME_LEVEL;
+    BlinkerSound   blinker_sound             = DEFAULT_BLINKER_SOUND;
+    bool           startup_sound_enabled     = DEFAULT_STARTUP_SOUND_ENABLED;
+    bool           shutdown_sound_enabled    = DEFAULT_SHUTDOWN_SOUND_ENABLED;
+    uint8_t        sound_volume_level        = DEFAULT_SOUND_VOLUME_LEVEL;
     uint8_t      frontlight_level          = DEFAULT_FRONT_LIGHT_LEVEL;
     uint16_t       speed_multiplier_permille = DEFAULT_SPEED_MULTIPLIER_PERMILLE; // 1000 = 1.000x
     EpdPartialMode epd_partial_mode          = DEFAULT_EPD_PARTIAL_MODE;

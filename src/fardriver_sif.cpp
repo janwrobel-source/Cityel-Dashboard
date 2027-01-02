@@ -10,6 +10,8 @@ namespace {
 uint64_t last_pkt_us = 0;
 uint32_t last_handled_seq = 0;
 float last_raw_speed_f = 0.0f;
+float prev_scaled_speed_kmh = 0.0f;
+uint32_t sif_mm_rem = 0; // Sub-millimeter remainder mod 3600
 
 portMUX_TYPE sif_mux = portMUX_INITIALIZER_UNLOCKED;
 uint8_t sif_rx_buf[12];
@@ -86,6 +88,16 @@ void begin(CityElState &car) {
                   FARD_SIF_PIN, (unsigned long)car.odometer_km, car.odo_tenths);
 }
 
+void resetAfterDemo() {
+    portENTER_CRITICAL(&sif_mux);
+    last_handled_seq = sif_pkt_seq;
+    portEXIT_CRITICAL(&sif_mux);
+    last_pkt_us = 0;
+    last_raw_speed_f = 0.0f;
+    prev_scaled_speed_kmh = 0.0f;
+    sif_mm_rem = 0;
+}
+
 bool update(CityElState &car) {
     bool changed = false;
     uint64_t now_us = esp_timer_get_time();
@@ -120,17 +132,21 @@ bool update(CityElState &car) {
         float speed_f    = last_raw_speed_f * mult;
         uint8_t new_spd  = (uint8_t)constrain(roundf(speed_f), 0, 99);
 
-        // 2. Trapezoidal Odometer Integration using exact ISR packet timestamps
+        // 2. Trapezoidal Odometer Integration using exact float speeds & sub-mm remainder carry
         if (last_pkt_us > 0 && pkt_us > last_pkt_us) {
             uint64_t dt_us = pkt_us - last_pkt_us;
             if (dt_us < 500000ULL) {
-                float avg_kmh = 0.5f * ((float)car.speed_kmh + speed_f);
-                uint32_t delta_mm = (uint32_t)((avg_kmh * (float)dt_us) / 3600.0f);
-                if (CityElOdometer::addDistanceMm(car, delta_mm)) {
+                float avg_kmh = 0.5f * (prev_scaled_speed_kmh + speed_f);
+                uint64_t scaled_mm_x3600 = static_cast<uint64_t>(roundf(avg_kmh * static_cast<float>(dt_us))) +
+                                           static_cast<uint64_t>(sif_mm_rem);
+                uint32_t delta_mm = static_cast<uint32_t>(scaled_mm_x3600 / 3600ULL);
+                sif_mm_rem        = static_cast<uint32_t>(scaled_mm_x3600 % 3600ULL);
+                if (delta_mm > 0 && CityElOdometer::addDistanceMm(car, delta_mm)) {
                     changed = true;
                 }
             }
         }
+        prev_scaled_speed_kmh = speed_f;
         last_pkt_us = pkt_us;
 
         if (new_spd != car.speed_kmh) {
@@ -179,6 +195,7 @@ bool update(CityElState &car) {
     // 7. Stale Signal Watchdog: drop speed to 0 km/h if no SIF packet for > SIF_STALE_TIMEOUT_US
     if (last_pkt_us > 0 && now_us > last_pkt_us && (now_us - last_pkt_us > SIF_STALE_TIMEOUT_US)) {
         last_raw_speed_f = 0.0f;
+        prev_scaled_speed_kmh = 0.0f;
         if (car.speed_kmh != 0) {
             car.speed_kmh = 0;
             changed       = true;

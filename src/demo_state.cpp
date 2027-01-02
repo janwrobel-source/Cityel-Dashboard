@@ -2,6 +2,8 @@
 #include "demo_state.h"
 #include "button_input.h"
 #include "config.h"
+#include "fardriver_sif.h"
+#include "hall_speedometer.h"
 #include "harness_io.h"
 #include "odometer.h"
 #include "pins.h"
@@ -140,6 +142,11 @@ bool update(CityElState &car) {
         } else {
             demo_active = false;
             car = CityElState{};
+            if constexpr (SPEED_SOURCE == SpeedSource::HALL_SENSOR) {
+                CityElHallSpeedo::resetAfterDemo();
+            } else {
+                CityElFarDriver::resetAfterDemo();
+            }
             CityElRTC::restoreClock(car);
             CityElOdometer::syncToState(car);
             CityElSettings::syncToState(car);
@@ -152,8 +159,10 @@ bool update(CityElState &car) {
     if (demo_active && CityElButtons::pressed(BTN_MENU_PIN, 0, 0)) {
         car.power_off = !car.power_off;
         car.clock_set_mode = ClockSetMode::NONE;
-        if (car.power_off && ENABLE_POWER_DOWN_SOUND) {
-            CityElAudio::playPowerDownSound();
+        if (car.power_off && car.shutdown_sound_enabled) {
+            CityElAudio::playPowerDownSound(false);
+        } else if (!car.power_off && car.startup_sound_enabled) {
+            CityElAudio::playStartupSound();
         }
         Serial.printf("[DEMO] Power-off screen toggled: %s\n", car.power_off ? "ON" : "OFF");
         return true;

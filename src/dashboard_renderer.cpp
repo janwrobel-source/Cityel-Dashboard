@@ -363,10 +363,43 @@ void drawSettingsTabPill(DashboardDisplay &display, int16_t x, int16_t y, int16_
     display.setTextColor(GxEPD_BLACK);
 }
 
-void drawSoundOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
+void drawCompactSoundRow(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
                          const char *title, const char *tag, bool selected) {
     uint16_t fg = selected ? GxEPD_WHITE : GxEPD_BLACK;
     if (selected) {
+        display.fillRoundRect(x, y, w, h, 5, GxEPD_BLACK);
+    } else {
+        display.drawRoundRect(x, y, w, h, 5, GxEPD_BLACK);
+        display.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 4, GxEPD_BLACK);
+    }
+
+    int16_t cy = y + h / 2;
+    if (selected) {
+        display.fillTriangle(x + 11, cy - 5, x + 11, cy + 5, x + 19, cy, fg);
+    } else {
+        display.drawCircle(x + 15, cy, 4, fg);
+    }
+
+    display.setFont(&FreeSansBold9pt7b);
+    display.setTextColor(fg);
+    int16_t bx = 0, by = 0;
+    uint16_t tw = 0, th = 0;
+    display.getTextBounds("A", 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + 28, cy - static_cast<int16_t>(th / 2) - by);
+    display.print(title);
+
+    display.getTextBounds(tag, 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + w - static_cast<int16_t>(tw) - 12 - bx,
+                      cy - static_cast<int16_t>(th / 2) - by);
+    display.print(tag);
+
+    display.setTextColor(GxEPD_BLACK);
+}
+
+void drawEventToggleCard(DashboardDisplay &display, int16_t x, int16_t y, int16_t w, int16_t h,
+                         bool is_up_key, const char *title, bool enabled) {
+    uint16_t fg = enabled ? GxEPD_WHITE : GxEPD_BLACK;
+    if (enabled) {
         display.fillRoundRect(x, y, w, h, 6, GxEPD_BLACK);
     } else {
         display.drawRoundRect(x, y, w, h, 6, GxEPD_BLACK);
@@ -374,23 +407,31 @@ void drawSoundOptionCard(DashboardDisplay &display, int16_t x, int16_t y, int16_
     }
 
     int16_t cy = y + h / 2;
-    if (selected) {
-        display.fillTriangle(x + 14, cy - 7, x + 14, cy + 7, x + 24, cy, fg);
+    if (is_up_key) {
+        display.fillTriangle(x + 15, cy - 6, x + 10, cy + 3, x + 20, cy + 3, fg);
+    } else {
+        display.fillTriangle(x + 15, cy + 6, x + 10, cy - 3, x + 20, cy - 3, fg);
     }
-    CityElIcons::drawSpeakerIcon(display, x + 30, cy - 12, fg);
+
+    if (enabled) {
+        CityElIcons::drawSpeakerIcon(display, x + 26, cy - 12, fg);
+    } else {
+        CityElIcons::drawSpeakerMutedIcon(display, x + 26, cy - 12, fg);
+    }
 
     display.setFont(&FreeSansBold12pt7b);
     display.setTextColor(fg);
     int16_t bx = 0, by = 0;
     uint16_t tw = 0, th = 0;
     display.getTextBounds("A", 0, 0, &bx, &by, &tw, &th);
-    display.setCursor(x + 62, cy - (int16_t)(th / 2) - by);
+    display.setCursor(x + 56, cy - static_cast<int16_t>(th / 2) - by);
     display.print(title);
 
-    display.setFont(&FreeSansBold9pt7b);
-    display.getTextBounds(tag, 0, 0, &bx, &by, &tw, &th);
-    display.setCursor(x + w - (int16_t)tw - 14 - bx, cy - (int16_t)(th / 2) - by);
-    display.print(tag);
+    const char *state_tag = enabled ? "ON" : "OFF";
+    display.getTextBounds(state_tag, 0, 0, &bx, &by, &tw, &th);
+    display.setCursor(x + w - static_cast<int16_t>(tw) - 16 - bx,
+                      cy - static_cast<int16_t>(th / 2) - by);
+    display.print(state_tag);
 
     display.setTextColor(GxEPD_BLACK);
 }
@@ -575,25 +616,39 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     display.drawRoundRect(mx, my, mw, mh, 8, GxEPD_BLACK);
     display.drawRoundRect(mx + 1, my + 1, mw - 2, mh - 2, 7, GxEPD_BLACK);
 
-    // 6 Top navigation tabs (6 * 58 + 5 * 4 = 368 px, 12 px symmetric side margins)
+    // 7 Top navigation tabs (50 + 44 + 5 * 50 + 6 * 4 = 368 px, 12 px symmetric side margins)
     bool on_sound  = (car.settings_mode == SettingsMode::BLINKER_SOUND);
+    bool on_fx     = (car.settings_mode == SettingsMode::EVENT_SOUNDS);
     bool on_volume = (car.settings_mode == SettingsMode::SOUND_VOLUME);
     bool on_light  = (car.settings_mode == SettingsMode::BRIGHTNESS);
     bool on_speed  = (car.settings_mode == SettingsMode::SPEED_CALIB);
     bool on_epd    = (car.settings_mode == SettingsMode::EPD_MODE);
     bool on_odo    = (car.settings_mode == SettingsMode::ODOMETER);
-    drawSettingsTabPill(display, mx + 12,  my + 8, 58, 30, "SND",  on_sound);
-    drawSettingsTabPill(display, mx + 74,  my + 8, 58, 30, "VOL",  on_volume);
-    drawSettingsTabPill(display, mx + 136, my + 8, 58, 30, "LED",  on_light);
-    drawSettingsTabPill(display, mx + 198, my + 8, 58, 30, "SPD",  on_speed);
-    drawSettingsTabPill(display, mx + 260, my + 8, 58, 30, "EINK", on_epd);
-    drawSettingsTabPill(display, mx + 322, my + 8, 58, 30, "ODO",  on_odo);
+    drawSettingsTabPill(display, mx + 12,  my + 8, 50, 30, "SND", on_sound);
+    drawSettingsTabPill(display, mx + 66,  my + 8, 44, 30, "FX",  on_fx);
+    drawSettingsTabPill(display, mx + 114, my + 8, 50, 30, "VOL", on_volume);
+    drawSettingsTabPill(display, mx + 168, my + 8, 50, 30, "LED", on_light);
+    drawSettingsTabPill(display, mx + 222, my + 8, 50, 30, "SPD", on_speed);
+    drawSettingsTabPill(display, mx + 276, my + 8, 50, 30, "EPD", on_epd);
+    drawSettingsTabPill(display, mx + 330, my + 8, 50, 30, "ODO", on_odo);
     display.drawFastHLine(mx + 12, my + 44, mw - 24, GxEPD_BLACK);
 
     if (on_sound) {
-        bool relay_sel = (car.blinker_sound == BlinkerSound::RELAY_CLICK);
-        drawSoundOptionCard(display, mx + 16, my + 53,  360, 50, "RELAY CLICK",   "Classic",   relay_sel);
-        drawSoundOptionCard(display, mx + 16, my + 111, 360, 50, "1987 C64 BLIP", "Retro SID", !relay_sel);
+        drawCompactSoundRow(display, mx + 16, my + 49,  360, 27, "RELAY CLICK",     "Classic",
+                            car.blinker_sound == BlinkerSound::RELAY_CLICK);
+        drawCompactSoundRow(display, mx + 16, my + 80,  360, 27, "1987 C64 BLIP",   "Retro SID",
+                            car.blinker_sound == BlinkerSound::C64_BLIP);
+        drawCompactSoundRow(display, mx + 16, my + 111, 360, 27, "R2 CHATTY (B2)",  "FM Trill",
+                            car.blinker_sound == BlinkerSound::R2_WARBLE);
+        drawCompactSoundRow(display, mx + 16, my + 142, 360, 27, "R2 EXPRESS (B4)", "3rd Flair",
+                            car.blinker_sound == BlinkerSound::R2_EXPRESS);
+    } else if (on_fx) {
+        drawEventToggleCard(display, mx + 16, my + 50, 360, 43, true,  "STARTUP R2-D2",  car.startup_sound_enabled);
+        drawEventToggleCard(display, mx + 16, my + 99, 360, 43, false, "SHUTDOWN R2-D2", car.shutdown_sound_enabled);
+
+        display.setFont(&FreeSansBold9pt7b);
+        display.setTextColor(GxEPD_BLACK);
+        drawCenteredText(display, "Boot: 2s delay  |  Off: >30s run", cx, my + 158);
     } else if (on_volume) {
         uint8_t vol = constrain(car.sound_volume_level, 0, SOUND_VOLUME_MAX_LEVEL);
         if (vol == 0) {
@@ -617,7 +672,7 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
         display.setFont(&FreeSansBold9pt7b);
         display.setTextColor(GxEPD_BLACK);
         drawCenteredText(display,
-                         vol > 0 ? "Blinker & shutdown volume" : "All dashboard sounds muted",
+                         vol > 0 ? "Blinker, boot & off volume" : "All dashboard sounds muted",
                          cx, my + 154);
     } else if (on_light) {
         uint8_t level = constrain(car.frontlight_level, 0, FRONT_LIGHT_MAX_LEVEL);
@@ -748,15 +803,17 @@ void drawSettingsModal(DashboardDisplay &display, const CityElState &car) {
     display.setTextColor(GxEPD_BLACK);
     const char *footer = nullptr;
     if (on_sound) {
-        footer = "UP/DN: Select  MENU: Vol  CONF: OK";
+        footer = "UP/DN: Select  MENU: FX   CONF: OK";
+    } else if (on_fx) {
+        footer = "UP: Boot  DN: Off  MENU: Vol  CONF: OK";
     } else if (on_volume) {
         footer = "UP/DN: Volume  MENU: Led  CONF: OK";
     } else if (on_light) {
         footer = "UP/DN: Level   MENU: Spd  CONF: OK";
     } else if (on_speed) {
-        footer = "UP/DN: Scale  MENU: Eink  CONF: OK";
+        footer = "UP/DN: Scale   MENU: Epd  CONF: OK";
     } else if (on_epd) {
-        footer = "UP/DN: Mode   MENU: Odo   CONF: OK";
+        footer = "UP/DN: Mode    MENU: Odo  CONF: OK";
     } else if (!car.odo_edit_active) {
         footer = (car.speed_kmh == 0) ? "CONF: Edit   MENU / EXIT: Done"
                                       : "MENU / CONF / EXIT: Done";

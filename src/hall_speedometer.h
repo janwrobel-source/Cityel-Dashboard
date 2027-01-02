@@ -7,5 +7,6 @@ namespace CityElHallSpeedo {
 
 void begin(CityElState &car);
 bool update(CityElState &car);
+void resetAfterDemo();
 
 }

@@ -25,8 +25,8 @@ constexpr ExpanderType EXPANDER_TYPE    = ExpanderType::PCF8575;
 
 // --- 4. Speedometer Source (FarDriver One-LIN / SIF vs. Wheel Hall Sensor) & Odometer ---
 enum class SpeedSource : uint8_t {
-    FARDRIVER_SIF, // FarDriver One-LIN / SIF telemetry on FARD_SIF_PIN (J5)
-    HALL_SENSOR    // Wheel Hall-effect pulse sensor on FARD_SIF_PIN (J5)
+    FARDRIVER_SIF, // FarDriver One-LIN / SIF telemetry on FARD_SIF_PIN
+    HALL_SENSOR    // Wheel Hall-effect pulse sensor on HALL_SPEED_PIN (harness J3-3 / legacy J5)
 };
 
 #ifdef SPEED_SOURCE_SIF
@@ -56,7 +56,8 @@ constexpr uint16_t        HALL_PULSES_PER_REV         = 4U;        // 4 magnets/
 constexpr uint32_t        HALL_MIN_PULSE_US           = 700UL;     // 0.7 ms min active magnet dwell (rejects motor-PWM/EMI spikes)
 constexpr uint32_t        HALL_MIN_GAP_US             = 3500UL;    // 3.5 ms min inactive gap (rejects trailing-edge PC817 slew bounce)
 constexpr uint32_t        HALL_DEBOUNCE_US            = 10000UL;   // 10 ms min leading-edge period (~128 km/h single-interval cap)
-constexpr uint32_t        HALL_STALE_TIMEOUT_US       = 2500000UL; // Zero speed after 2.5s without wheel pulses
+constexpr uint32_t        HALL_STALE_TIMEOUT_US       = 1200000UL; // Zero speed after 1.2s without wheel pulses (<1.1 km/h nominal, <1.7 km/h at 144 deg gap)
+constexpr float           HALL_MAX_GAP_RATIO          = 1.6f;      // Max uneven magnet spacing ratio (1.6x of 90 deg = up to 144 deg gap)
 constexpr float           HALL_SPEED_EMA_TAU_MS       = 250.0f;    // 250 ms low-pass smoothing time constant
 constexpr float           HALL_SPEED_HYSTERESIS_KMH   = 0.25f;     // +/-0.25 km/h integer boundary deadband to prevent digit chatter
 constexpr HallTriggerEdge HALL_TRIGGER_EDGE           = HallTriggerEdge::RISING_EDGE;
@@ -81,8 +82,11 @@ constexpr uint32_t JKBMS_STALE_MS       = 3000UL; // Zero current display if BMS
 // --- 6. Panel Front Lighting (PWM), Audio Effects & User Settings ---
 enum class BlinkerSound : uint8_t {
     RELAY_CLICK = 0, // Classic mechanical relay tick/tock
-    C64_BLIP    = 1  // 1987 C64 SID pulse-wave boop/beep (#3)
+    C64_BLIP    = 1, // 1987 C64 SID pulse-wave boop/beep (#3)
+    R2_WARBLE   = 2, // R2-D2 B2: Chatty 46 Hz FM warble-pip ("brrip-bup")
+    R2_EXPRESS  = 3  // R2-D2 B4: Expressive pip-boop + playful 3rd-blink flair
 };
+constexpr uint8_t BLINKER_SOUND_COUNT = 4;
 
 constexpr uint32_t     FRONT_LIGHT_PWM_HZ            = 5000;
 constexpr uint8_t      FRONT_LIGHT_PWM_BITS          = 12;    // 12-bit PWM (0..4095) for ultra-fine night-driving steps
@@ -138,13 +142,15 @@ constexpr float        SOUND_VOLUME_LEVEL_SCALE[SOUND_VOLUME_MAX_LEVEL + 1] = {
     0.86f, //  90%
     1.00f  // 100%
 };
-constexpr BlinkerSound DEFAULT_BLINKER_SOUND         = BlinkerSound::RELAY_CLICK;
-constexpr bool         ENABLE_BLINKER_SOUND_BUTTON   = true;  // Enable MENU settings button (Sound, Volume & LED Brightness)
-constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS      = 30000UL; // Auto-close settings popup after 30s idle
-constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR     = 0x0040;  // 16-byte SettingsRecord Slot A (odometer uses 0x0000..0x000F)
-constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR     = 0x0050;  // 16-byte SettingsRecord Slot B
-constexpr bool         ENABLE_POWER_DOWN_SOUND       = true;  // Play random shutdown sound (#9 or #13) on power-off
-constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip power-down sound on brief key-flicks (<30s)
+constexpr BlinkerSound DEFAULT_BLINKER_SOUND          = BlinkerSound::RELAY_CLICK;
+constexpr bool         DEFAULT_STARTUP_SOUND_ENABLED  = true;    // Default ON (toggleable in Settings -> FX, stored in FRAM)
+constexpr bool         DEFAULT_SHUTDOWN_SOUND_ENABLED = true;    // Default ON (toggleable in Settings -> FX, stored in FRAM)
+constexpr bool         ENABLE_BLINKER_SOUND_BUTTON    = true;    // Enable MENU settings button
+constexpr uint32_t     SETTINGS_MENU_TIMEOUT_MS       = 30000UL; // Auto-close settings popup after 30s idle
+constexpr uint16_t     FRAM_SETTINGS_SLOT_A_ADDR      = 0x0040;  // 16-byte SettingsRecord Slot A (odometer uses 0x0000..0x000F)
+constexpr uint16_t     FRAM_SETTINGS_SLOT_B_ADDR      = 0x0050;  // 16-byte SettingsRecord Slot B
+constexpr uint32_t     STARTUP_SOUND_DELAY_MS         = 2000UL;  // Delay R2-D2 startup sound by 2s to ignore transient key-position flicks
+constexpr uint32_t     POWER_DOWN_SOUND_MIN_UPTIME_MS = 30000UL; // Skip R2-D2 power-down sound on brief key-flicks (<30s)
 
 // --- 7. E-Paper Partial Refresh Driver Mode, Scheduling & Bench Demo ---
 // Both partial-refresh driver strategies are compiled in and switchable live in Settings -> EINK (saved in FRAM).

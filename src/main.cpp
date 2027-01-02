@@ -111,6 +111,8 @@ bool isBodyEqual(const CityElState &a, const CityElState &b) {
     if (a.settings_mode != b.settings_mode) return false;
     if (a.settings_mode != SettingsMode::NONE) {
         return a.blinker_sound             == b.blinker_sound &&
+               a.startup_sound_enabled     == b.startup_sound_enabled &&
+               a.shutdown_sound_enabled    == b.shutdown_sound_enabled &&
                a.sound_volume_level        == b.sound_volume_level &&
                a.frontlight_level          == b.frontlight_level &&
                a.speed_multiplier_permille == b.speed_multiplier_permille &&
@@ -333,9 +335,10 @@ void checkHardwarePowerLoss(CityElState &state) {
             CityElOdometer::flush();
             CityElSettings::flush();
 
-            // 3. Start random power-down sound (#9 or #13) concurrently with E-Paper refresh if uptime >= threshold
-            if (ENABLE_POWER_DOWN_SOUND && (millis() >= POWER_DOWN_SOUND_MIN_UPTIME_MS)) {
-                CityElAudio::playPowerDownSound();
+            // 3. Start random R2-D2 power-down sound (D1..D5) concurrently with E-Paper refresh
+            //    if enabled in Settings -> FX and uptime >= threshold
+            if (state.shutdown_sound_enabled && (millis() >= POWER_DOWN_SOUND_MIN_UPTIME_MS)) {
+                CityElAudio::playPowerDownSound(true);
             }
 
             // 4. Cancel queued redraws, lock display mutex (waits cleanly if Core 0 is mid-refresh),
@@ -442,10 +445,23 @@ void setup() {
 void loop() {
     static bool prev_power_off = false;
     static bool prev_demo_active = false;
+    static bool startup_sound_checked = false;
     static SettingsMode prev_settings_mode = SettingsMode::NONE;
     static uint16_t partial_redraw_count = 0;
 
     checkHardwarePowerLoss(car);
+
+    // Delayed R2-D2 startup greeting (waits 2s after boot so transient ignition key-position
+    // flicks do not trigger multiple startup sounds)
+    if (!startup_sound_checked && millis() >= STARTUP_SOUND_DELAY_MS) {
+        startup_sound_checked = true;
+        if (!car.power_off && !CityElDemo::isActive() &&
+            car.settings_mode == SettingsMode::NONE &&
+            car.startup_sound_enabled &&
+            digitalRead(PWR_LOSS_PIN) == HIGH) {
+            CityElAudio::playStartupSound();
+        }
+    }
 
     bool needs_redraw = false;
     bool full_refresh = false;
